@@ -21,7 +21,7 @@
 
   // ---------- Container interior specs (mm) + max payload (kg) ----------
   const CONTAINERS_B = {
-    '40HQ': { key: '40HQ', name: "40' HQ", interior: { l: 12032, w: 2352, h: 2698 }, maxPayload: 26000 },
+    '40HQ': { key: '40HQ', name: "40' HQ", interior: { l: 12032, w: 2352, h: 2698 }, maxPayload: 26500 },
     '40GP': { key: '40GP', name: "40' GP", interior: { l: 12032, w: 2352, h: 2393 }, maxPayload: 26700 },
     '20GP': { key: '20GP', name: "20' GP", interior: { l: 5898,  w: 2352, h: 2393 }, maxPayload: 28200 }
   };
@@ -70,7 +70,7 @@
     perms.forEach(p => { const k = p.join(','); if (!seen.has(k)) { seen.add(k); uniqPerms.push(p); } });
 
     const boxNetKg = Q * itemWeightG / 1000;
-    const boxTareKg = 0.5; // fixed 500g carton tare
+    const boxTareKg = inp.cartonTareKg ?? 0.5; // fixed 500g carton tare
     const boxGrossKg = boxNetKg + boxTareKg;
 
     // Ergonomic safety interlock: discard if gross mass exceeds limit
@@ -94,14 +94,14 @@
           const outerW = innerW + 2 * wall;
           const outerH = innerH + 2 * wall;
           const vol = outerL * outerW * outerH;
-          const key = [outerL, outerW, outerH].map(Math.round).join('x');
+          const key = [outerL, outerW, outerH].join('x');
           if (outerSeen.has(key)) continue;
           outerSeen.add(key);
           out.push({
             nx, ny, nz,
             inner: { l: innerL, w: innerW, h: innerH },
             outer: { l: outerL, w: outerW, h: outerH },
-            boxWeight: boxGrossKg,
+            boxWeight: boxGrossKg,tareKg:boxTareKg,
             volume: vol
           });
         }
@@ -109,7 +109,7 @@
     }
     // Prefer denser (smaller-volume) cartons, keep a workable set
     out.sort((a, b) => a.volume - b.volume);
-    return { candidates: out.slice(0, 24), boxGrossKg, overLimit: false };
+    return { candidates: out, boxGrossKg, overLimit: false };
   }
 
   // =====================================================================
@@ -120,159 +120,83 @@
   //   interlock交错 (Interlocking) — 相邻行错位 L/2，提升稳定性与边角填充
   //   pinwheel 风车 (Pinwheel)     — 行内交替 L/W 朝向，适配 L≠W 箱体
   // overhang: 允许纸箱边缘溢出托盘(mm, 0~20)；等效可用托盘尺寸 +2*overhang
-  function perLayerColumn(oL, oW, pL, pW, oh) {
-    return Math.floor((pL + 2 * oh) / oL) * Math.floor((pW + 2 * oh) / oW);
-  }
-  function perLayerInterlock(oL, oW, pL, pW, oh) {
-    const spanL = pL + 2 * oh, spanW = pW + 2 * oh;
-    const rows = Math.floor(spanW / oW);
-    let total = 0;
-    for (let r = 0; r < rows; r++) {
-      const shift = (r % 2) ? oL / 2 : 0; // 错位半箱
-      let x = shift, n = 0;
-      while (x + oL <= spanL + 0.001) { n++; x += oL; }
-      total += n;
+  function evalPallet(carton, pallet, containerInteriorH, opt={}) {
+    const G=PackingGeometry,oh=opt.overhang||0;
+    const L=carton.outer.l,W=carton.outer.w,H=carton.outer.h;
+    const maxLayers=Math.max(0,Math.min(Math.floor((containerInteriorH-pallet.baseH+1e-7)/H),opt.cartonMaxStack??Infinity));
+    const kinds=opt.pattern==='auto'||!opt.pattern?['column','interlock','pinwheel']:[opt.pattern];
+    let best={layerPlacements:[],kind:kinds[0],oL:L,oW:W};
+    for(const [oL,oW] of [[L,W],[W,L]]) for(const kind of kinds) {
+      const ps=G.layerPattern(oL,oW,pallet.L+oh*2,pallet.W+oh*2,kind);
+      if(ps.length>best.layerPlacements.length)best={layerPlacements:ps,kind,oL,oW};
     }
-    return total;
-  }
-  function perLayerPinwheel(oL, oW, pL, pW, oh) {
-    const spanL = pL + 2 * oh, spanW = pW + 2 * oh;
-    const rows = Math.floor(spanW / oW);
-    let total = 0;
-    for (let r = 0; r < rows; r++) {
-      let x = 0, n = 0;
-      while (x < spanL - 0.001) {
-        const useL = (n % 2 === 0) ? oL : oW; // 行内交替朝向
-        if (x + useL <= spanL + 0.001) { n++; x += useL; } else break;
-      }
-      total += n;
+    const perLayer=best.layerPlacements.length;
+    const tare=opt.palletTareKg??25,capacity=opt.palletMaxLoadKg??1000;
+    const cap=Math.min(perLayer*maxLayers,carton.boxWeight>0?Math.floor((capacity+1e-7)/carton.boxWeight):Infinity);
+    if(cap>G.MAX_BOXES)throw new Error('每托盘超过 12000 箱，请使用更大的外箱。 / Too many cartons per pallet.');
+    const placements=[];
+    for(let z=0;z<maxLayers&&placements.length<cap;z++)for(const q of best.layerPlacements){
+      if(placements.length>=cap)break;
+      placements.push({...q,x:q.x-oh,y:q.y-oh,z:pallet.baseH+z*H,H,layer:z+1});
     }
-    return total;
+    const layers=placements.length?Math.ceil(placements.length/perLayer):0;
+    return {...best,perLayer,layers,perPallet:placements.length,placements,
+      palletHeight:pallet.baseH+layers*H,palletWeight:placements.length*carton.boxWeight+tare,
+      cargoWeight:placements.length*carton.boxWeight,palletTareKg:tare,palletMaxLoadKg:capacity,
+      pattern:(best.oL===L?'0°':'90°')+'·'+({column:'列阵',interlock:'行间错位',pinwheel:'风车'}[best.kind]),patternType:best.kind,
+      cols:Math.floor((pallet.L+2*oh)/best.oL),rows:Math.floor((pallet.W+2*oh)/best.oW)};
   }
-
-  function patternPerLayer(foot, pL, pW, oh, kind) {
-    const [oL, oW] = foot;
-    if (kind === 'column')    return perLayerColumn(oL, oW, pL, pW, oh);
-    if (kind === 'interlock') return perLayerInterlock(oL, oW, pL, pW, oh);
-    if (kind === 'pinwheel')  return perLayerPinwheel(oL, oW, pL, pW, oh);
-    // auto: 取三种最大
-    return Math.max(
-      perLayerColumn(oL, oW, pL, pW, oh),
-      perLayerInterlock(oL, oW, pL, pW, oh),
-      perLayerPinwheel(oL, oW, pL, pW, oh)
-    );
+  function evalContainer(pl,pallet,container,Q,cartonMaxStack,overhang=0){
+    if(!pl.perPallet||pl.palletHeight>container.interior.h+1e-7)return null;
+    const C=container.interior,PL=pallet.L+2*overhang,PW=pallet.W+2*overhang;
+    const a=PackingGeometry.layerPattern(PL,PW,C.l,C.w),b=PackingGeometry.layerPattern(PW,PL,C.l,C.w);
+    const base=a.length>=b.length?a:b;
+    const maxByWeight=pl.palletWeight>0?Math.floor((container.maxPayload+1e-7)/pl.palletWeight):base.length;
+    const palletPlacements=base.slice(0,maxByWeight);
+    const totalPallets=palletPlacements.length;
+    if(!totalPallets)return null;
+    // Double stacking needs a separate structural rating; height alone is insufficient.
+    return {baseCount:base.length,stack:1,orientation:a.length>=b.length?'0°':'90°',palletPlacements,
+      totalPallets,totalBoxes:totalPallets*pl.perPallet,totalPCS:totalPallets*pl.perPallet*Q,
+      totalWeight:totalPallets*pl.palletWeight,fill:totalPallets*PL*PW*pl.palletHeight/(C.l*C.w*C.h)};
   }
-  function bestPatternKind(foot, pL, pW, oh) {
-    const [oL, oW] = foot;
-    const c = perLayerColumn(oL, oW, pL, pW, oh);
-    const i = perLayerInterlock(oL, oW, pL, pW, oh);
-    const p = perLayerPinwheel(oL, oW, pL, pW, oh);
-    if (p >= c && p >= i) return 'pinwheel';
-    if (i >= c) return 'interlock';
-    return 'column';
-  }
-
-  function evalPallet(carton, pallet, containerInteriorH, opt) {
-    opt = opt || {};
-    const oh = (opt.overhang || 0);          // mm
-    const maxStack = (opt.cartonMaxStack && opt.cartonMaxStack >= 1) ? opt.cartonMaxStack : Infinity;
-    const kindSel = opt.pattern || 'auto';   // auto | column | interlock | pinwheel
-    const L = carton.outer.l, W = carton.outer.w, H = carton.outer.h;
-
-    // 两种基础朝向：0°(L沿托盘长) 与 90°(W沿托盘长)
-    const feet = [[L, W], [W, L]];
-    let best = null;
-    for (const foot of feet) {
-      const [oL, oW] = foot;
-      const perLayerAll = (kindSel === 'auto')
-        ? patternPerLayer(foot, pallet.L, pallet.W, oh, 'auto')
-        : patternPerLayer(foot, pallet.L, pallet.W, oh, kindSel);
-      const kind = (kindSel === 'auto')
-        ? bestPatternKind(foot, pallet.L, pallet.W, oh)
-        : kindSel;
-      if (perLayerAll > 0 && (!best || perLayerAll > best.perLayer)) {
-        // 落地的列/行数（用于 3D 可视化）
-        const cols = Math.floor((pallet.L + 2 * oh) / oL);
-        const rows = Math.floor((pallet.W + 2 * oh) / oW);
-        best = {
-          oL, oW, perLayer: perLayerAll, kind,
-          cols, rows,
-          rot90: (foot[0] === W) // 90° 朝向
-        };
-      }
-    }
-    if (!best) return { perLayer: 0, layers: 0, perPallet: 0, palletHeight: pallet.baseH, palletWeight: 0, pattern: '—', patternType: 'column', oL: L, oW: W, cols: 0, rows: 0 };
-
-    const availH = containerInteriorH - pallet.baseH;
-    let layers = Math.max(1, Math.floor(availH / H));
-    if (layers > maxStack) layers = maxStack; // 最大堆码层数约束
-    const perPallet = best.perLayer * layers;
-    const palletHeight = pallet.baseH + layers * H;
-    const palletWeight = perPallet * carton.boxWeight; // kg
-    const patternLabel = (best.rot90 ? '90°' : '0°') + '·' +
-      (best.kind === 'interlock' ? '交错' : best.kind === 'pinwheel' ? '风车' : '列阵');
-    return {
-      perLayer: best.perLayer, layers, perPallet, palletHeight, palletWeight,
-      pattern: patternLabel, patternType: best.kind,
-      oL: best.oL, oW: best.oW, cols: best.cols, rows: best.rows
-    };
-  }
-
-  // =====================================================================
-  // STAGE 3 — Pallet block -> Ocean container
-  // =====================================================================
-  function evalContainer(palletLoad, pallet, container, Q, cartonMaxStack) {
-    const C = container.interior;
-    const PL = pallet.L, PW = pallet.W, ph = palletLoad.palletHeight;
-    // orientation A: pallet L along container L
-    const aN = Math.floor(C.l / PL) * Math.floor(C.w / PW);
-    // orientation B: pallet rotated 90°
-    const bN = Math.floor(C.l / PW) * Math.floor(C.w / PL);
-    const baseCount = Math.max(aN, bN);
-    const orientation = (aN >= bN) ? '0°' : '90°';
-    let stack = 1;
-    if (2 * ph <= C.h) stack = 2; // double-stacking trigger
-    // 承重约束：双层堆叠时，底层纸箱承受 stack*layers 层，不得超过最大堆码层数
-    if (isFinite(cartonMaxStack) && stack * palletLoad.layers > cartonMaxStack) stack = 1;
-    const totalPallets = baseCount * stack;
-    const totalBoxes = totalPallets * palletLoad.perPallet;
-    const totalPCS = totalBoxes * Q;
-    const totalWeight = totalPallets * palletLoad.palletWeight; // kg
-    const fill = (totalPallets * PL * PW * ph) / (C.l * C.w * C.h);
-
-    // Port payload constraint interlock
-    if (totalWeight > container.maxPayload) return null;
-
-    return {
-      baseCount, stack, orientation,
-      totalPallets, totalBoxes, totalPCS, totalWeight, fill
-    };
+  function validateInputB(inp){
+    const positive=['itemL','itemW','itemH','maxLoadKg','palletMaxLoadKg'];
+    for(const k of positive)if(!Number.isFinite(inp[k])||inp[k]<=0)throw new Error('尺寸与限重必须大于 0。 / Dimensions and load limits must be positive.');
+    for(const k of ['itemL','itemW','itemH'])if(inp[k]<0.1||inp[k]>100000)throw new Error('单品尺寸须为 0.1–100000 mm。 / Item dimensions out of range.');
+    for(const k of ['wall','itemWeightG','cartonTareKg','palletTareKg','overhang'])if(!Number.isFinite(inp[k])||inp[k]<0)throw new Error('重量、厚度与溢出量不能为负。 / Invalid mass, wall or overhang.');
+    if(!Number.isInteger(inp.targetQty)||inp.targetQty<1||inp.targetQty>10000)throw new Error('单箱数量须为 1–10000 的整数。 / Enter 1–10000 items per carton.');
+    if(inp.overhang>20||!['auto','column','interlock','pinwheel'].includes(inp.pattern))throw new Error('托盘参数无效。 / Invalid pallet options.');
+    if(inp.cartonMaxStack!==Infinity&&(!Number.isInteger(inp.cartonMaxStack)||inp.cartonMaxStack<1))throw new Error('堆码层数须为正整数。 / Invalid stack limit.');
+    if(!PALLETS[inp.palletType]||!CONTAINERS_B[inp.containerType])throw new Error('请选择有效载具。 / Invalid vehicle.');
   }
 
   // =====================================================================
   // ORCHESTRATOR — build Top 10 candidate container setups
   // =====================================================================
   function compute(inp) {
+    inp={cartonTareKg:0.5,palletTareKg:25,palletMaxLoadKg:1000,...inp};
+    validateInputB(inp);
     const stage1 = genCartonCandidates(inp);
     if (stage1.overLimit) {
-      return { overLimit: true, boxGrossKg: stage1.boxGrossKg, candidates: [] };
+      return ResultAudit.finishB(inp,{ overLimit: true, boxGrossKg: stage1.boxGrossKg, candidates: [] });
     }
     const pallet = PALLETS[inp.palletType];
     const container = CONTAINERS_B[inp.containerType];
     const built = [];
     for (const carton of stage1.candidates) {
       const palletLoad = evalPallet(carton, pallet, container.interior.h, {
-        overhang: inp.overhang, cartonMaxStack: inp.cartonMaxStack, pattern: inp.pattern
+        overhang: inp.overhang, cartonMaxStack: inp.cartonMaxStack, pattern: inp.pattern, palletTareKg:inp.palletTareKg,palletMaxLoadKg:inp.palletMaxLoadKg
       });
       if (palletLoad.perPallet <= 0) continue;
-      const cont = evalContainer(palletLoad, pallet, container, inp.targetQty, inp.cartonMaxStack);
+      const cont = evalContainer(palletLoad, pallet, container, inp.targetQty, inp.cartonMaxStack, inp.overhang);
       if (!cont) continue; // pruned by payload interlock
       built.push({
         carton, palletLoad, cont,
         pallet, container,
         overhang: inp.overhang, cartonMaxStack: inp.cartonMaxStack,
         signature: [
-          Math.round(carton.outer.l), Math.round(carton.outer.w), Math.round(carton.outer.h),
+          carton.outer.l, carton.outer.w, carton.outer.h,
           palletLoad.perLayer, palletLoad.layers, cont.totalPallets, cont.totalPCS
         ].join('|')
       });
@@ -282,7 +206,7 @@
     const sigSeen = new Set();
     built.forEach(c => { if (!sigSeen.has(c.signature)) { sigSeen.add(c.signature); dedup.push(c); } });
     dedup.sort((a, b) => b.cont.totalPCS - a.cont.totalPCS);
-    return { overLimit: false, candidates: dedup.slice(0, 10) };
+    return ResultAudit.finishB(inp,{ overLimit: false, candidates: dedup.slice(0, 10) });
   }
 
   // =====================================================================
@@ -290,26 +214,15 @@
   // =====================================================================
   const S = 0.03; // mm -> scene unit
 
-  function makeScene(canvas) {
-    const w = canvas.clientWidth || 320, h = canvas.clientHeight || 320;
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xeef2f8);
-    const camera = new THREE.PerspectiveCamera(45, w / h, 1, 50000);
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-    renderer.setSize(w, h, false);
-    const controls = new THREE.OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-    const dl = new THREE.DirectionalLight(0xffffff, 0.6); dl.position.set(1, 1.5, 1); scene.add(dl);
-    const dl2 = new THREE.DirectionalLight(0xffffff, 0.3); dl2.position.set(-1, 0.5, -1); scene.add(dl2);
-    const group = new THREE.Group(); scene.add(group);
-    const indicator = new THREE.Group(); scene.add(indicator); // orientation gizmo (persists)
-    const grid = new THREE.GridHelper(10, 10, 0x888888, 0xcccccc); // default floor grid
-    scene.add(grid);
-    const view = { scene, camera, renderer, controls, group, indicator, grid, canvas };
-    view.userData = { size: null, hlEdge: null };
-    attachPick(view);
-    return view;
+  function makeScene(canvas){
+    const w=canvas.clientWidth||320,h=canvas.clientHeight||400,scene=new THREE.Scene();
+    const camera=new THREE.PerspectiveCamera(36,w/h,.01,5000);
+    const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});renderer.setSize(w,h,false);SceneKit.setup(scene,renderer,100);
+    const controls=new THREE.OrbitControls(camera,canvas);controls.enableDamping=false;
+    const group=new THREE.Group(),indicator=new THREE.Group();scene.add(group,indicator);
+    const view={scene,camera,renderer,controls,group,indicator,canvas,userData:{size:null}};
+    controls.addEventListener('change',()=>{if(state.bActive)renderer.render(scene,camera);});
+    attachPick(view);return view;
   }
 
   // Raycaster hover pick + tooltip for a Mode B viewport
@@ -325,6 +238,7 @@
       const hits = raycaster.intersectObjects(view.group.children, true);
       let found = null;
       for (const h of hits) {
+        if(h.object.isInstancedMesh){found=SceneKit.picked(h);if(found)break;continue;}
         let o = h.object;
         while (o && o !== view.group && !o.userData.pickable) o = o.parent;
         if (o && o.userData.pickable && o.visible) { found = o; break; }
@@ -338,14 +252,14 @@
 
   function setHighlightB(view, mesh) {
     if (view.hlEdge) { view.group.remove(view.hlEdge); view.hlEdge.geometry.dispose(); view.hlEdge.material.dispose(); view.hlEdge = null; }
-    if (!mesh) return;
+    if (!mesh){view.renderer.render(view.scene,view.camera);return;}
     const g = new THREE.EdgesGeometry(mesh.geometry);
     const m = new THREE.LineBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.95 });
     const le = new THREE.LineSegments(g, m);
     le.position.copy(mesh.position);
     le.scale.copy(mesh.scale);
     view.group.add(le);
-    view.hlEdge = le;
+    view.hlEdge = le;view.renderer.render(view.scene,view.camera);
   }
 
   function showTooltipB(x, y, d) {
@@ -354,7 +268,7 @@
     tt.style.display = 'block';
     tt.style.left = (x + 14) + 'px';
     tt.style.top = (y + 14) + 'px';
-    const dim = d.dims ? `${Math.round(d.dims[0])}×${Math.round(d.dims[1])}×${Math.round(d.dims[2])} mm` : '—';
+    const dim = d.dims ? `${formatNumber(d.dims[0])}×${formatNumber(d.dims[1])}×${formatNumber(d.dims[2])} mm` : '—';
     const wt = (d.weight && d.weight > 0) ? d.weight.toFixed(2) + ' kg' : _t('bTtNA');
     const loc = (d.layer != null && d.row != null && d.col != null)
       ? `${_t('layer')} ${d.layer} · ${_t('row')} ${d.row} · ${_t('col')} ${d.col}` : '';
@@ -370,205 +284,47 @@
   }
 
   // Quick orthographic-like view switch for a Mode B viewport
-  function setViewB(which, mode) {
-    const view = state.scenes && state.scenes[which];
-    if (!view) return;
-    const s = view.userData && view.userData.size;
-    if (!s) return;
-    const dx = s.dx, dy = s.dy, dz = s.dz;
-    const cx = dx / 2, cy = dy / 2, cz = dz / 2, d = Math.max(dx, dy, dz);
-    if (mode === 'top') view.camera.position.set(cx, cy + d * 2.6, cz + 0.1);
-    else if (mode === 'front') view.camera.position.set(dx + d * 1.3, cy, cz);
-    else if (mode === 'side') view.camera.position.set(cx, cy, dz + d * 1.3);
-    else { const dd = d * 2.4 + 10; view.camera.position.set(dd * 0.8, dd * 0.7, dd * 0.9); }
-    view.controls.target.set(cx, cy, cz);
-    view.controls.update();
-    document.querySelectorAll(`.vp-views [data-bview="${which}"]`).forEach(b => b.classList.toggle('active', b.dataset.view === mode));
+  function setViewB(which,mode){
+    const v=state.scenes?.[which],s=v?.userData.size;if(!s)return;
+    SceneKit.frame(v.camera,v.controls,s.dx,s.dy,s.dz,new THREE.Vector3(),mode);v.renderer.render(v.scene,v.camera);
+    document.querySelectorAll(`.vp-views [data-bview="${which}"]`).forEach(b=>b.classList.toggle('active',b.dataset.view===mode));
+  }
+  function updateIndicator(){}
+  function clearGroup(g){SceneKit.clear(g);g.position.set(0,0,0);}
+  function setGroundGrid(view,span,baseY){
+    if(view.grid)SceneKit.dispose(view.grid);
+    const floor=new THREE.Mesh(new THREE.PlaneGeometry(span*2.2,span*2.2),new THREE.ShadowMaterial({opacity:.12}));
+    floor.rotation.x=-Math.PI/2;floor.position.y=baseY-.03;floor.receiveShadow=true;view.grid=floor;view.scene.add(floor);
   }
 
-  // Orientation gizmo: XYZ axes + green UP arrow + UP label at model corner
-  function updateIndicator(view, hx, hy, hz) {
-    clearGroup(view.indicator);
-    const m = Math.max(hx, hy, hz) * 2;
-    const pad = m * 0.2;
-    // place gizmo at the front-left-bottom corner of the model (outside the mesh)
-    view.indicator.position.set(-hx - pad, -hy - pad, hz + pad);
-    view.indicator.add(new THREE.AxesHelper(m * 0.5)); // X red, Y green, Z blue
-    const up = new THREE.ArrowHelper(
-      new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0),
-      m * 0.75, 0x10b981, m * 0.16, m * 0.1
-    );
-    view.indicator.add(up);
-    const label = (typeof makeLabelSprite === 'function')
-      ? makeLabelSprite('UP ↑', 'rgba(16,185,129,0.92)')
-      : (function () { // fallback sprite if app.js label helper unavailable
-          const c = document.createElement('canvas'); c.width = 256; c.height = 80;
-          const x = c.getContext('2d'); x.fillStyle = 'rgba(16,185,129,0.92)'; x.fillRect(0, 0, 256, 80);
-          x.font = 'bold 42px sans-serif'; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-          x.fillText('UP ↑', 128, 40);
-          const t = new THREE.CanvasTexture(c);
-          return new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false }));
-        })();
-    label.position.set(0, m * 1.0, 0);
-    label.scale.set(m * 0.55, m * 0.17, 1);
-    view.indicator.add(label);
+  function drawCarton(view,cand){
+    const g=view.group;clearGroup(g);view.hlEdge=null;
+    const o=cand.carton.outer,inner=cand.carton.inner,{nx,ny,nz}=cand.carton;
+    const L=o.l*S,H=o.h*S,W=o.w*S,wall=(o.l-inner.l)/2*S;
+    const cardboard='#b9a389';
+    SceneKit.box(g,0,-H/2+wall/2,0,L,wall,W,cardboard,{roughness:.95});
+    SceneKit.box(g,-L/2+wall/2,0,0,wall,H,W,cardboard,{roughness:.95});
+    SceneKit.box(g,0,0,-W/2+wall/2,L,H,wall,cardboard,{roughness:.95});
+    const records=[],dx=inner.l/nx,dy=inner.w/ny,dz=inner.h/nz;
+    for(let z=0;z<nz;z++)for(let x=0;x<nx;x++)for(let y=0;y<ny;y++)records.push({
+      x:(-inner.l/2+(x+.5)*dx)*S,y:(-inner.h/2+(z+.5)*dz)*S,z:(-inner.w/2+(y+.5)*dy)*S,
+      L:dx*S,H:dz*S,W:dy*S,color:'#377bb5',meta:{name:_t('bItem'),dims:[dx,dy,dz],weight:(cand.carton.boxWeight-(cand.carton.tareKg??.5))/(nx*ny*nz),layer:z+1,row:y+1,col:x+1}});
+    SceneKit.cargo(g,records);view.userData.size={dx:L,dy:H,dz:W};setGroundGrid(view,Math.max(L,W),-H/2);frameCamera(view);
   }
-
-  function clearGroup(g) { while (g.children.length) g.remove(g.children[0]); }
-
-  // Ground grid (matches Mode A's mesh floor/wireframe look) — sized to the object.
-  function setGroundGrid(view, span, baseY) {
-    if (view.grid) { view.scene.remove(view.grid); view.grid.geometry.dispose(); view.grid.material.dispose(); view.grid = null; }
-    const size = Math.max(span, 1) * 1.25;
-    const grid = new THREE.GridHelper(size, Math.max(4, Math.round(size / 2)), 0x888888, 0xcccccc);
-    grid.position.y = baseY;
-    view.scene.add(grid);
-    view.grid = grid;
+  function drawPallet(view,cand){
+    const g=view.group;clearGroup(g);view.hlEdge=null;
+    const p=cand.pallet,pl=cand.palletLoad,L=p.L*S,W=p.W*S,baseH=p.baseH*S,totalH=pl.palletHeight*S;
+    const bottom=-totalH/2;
+    // Timber deck, runners and fork openings stay within the actual base height.
+    for(const x of [-.4,0,.4])for(const z of [-.38,0,.38])SceneKit.box(g,x*L,bottom+baseH/2,z*W,L*.12,baseH*.7,W*.2,'#9d825f',{roughness:.95});
+    for(let i=0;i<5;i++)SceneKit.box(g,0,bottom+baseH*.9,(-.4+i*.2)*W,L,baseH*.2,W*.16,'#b69c76',{roughness:.9});
+    for(const x of [-.4,0,.4])SceneKit.box(g,x*L,bottom+baseH*.08,0,L*.14,baseH*.16,W,'#ac916a',{roughness:.95});
+    const records=pl.placements.map((q,i)=>({x:(q.x+q.L/2-p.L/2)*S,y:bottom+(q.z+q.H/2)*S,z:(q.y+q.W/2-p.W/2)*S,L:q.L*S,H:q.H*S,W:q.W*S,color:'#377bb5',
+      meta:{name:'外箱 / Carton',dims:[q.L,q.W,q.H],weight:cand.carton.boxWeight,layer:q.layer,row:Math.floor(i%pl.perLayer)+1,col:1}}));
+    SceneKit.cargo(g,records);view.userData.size={dx:L+2*(cand.overhang||0)*S,dy:totalH,dz:W+2*(cand.overhang||0)*S};
+    setGroundGrid(view,Math.max(L,W),bottom);frameCamera(view);
   }
-
-  function drawCarton(view, cand) {
-    const g = view.group; clearGroup(g);
-    const o = cand.carton.outer, inner = cand.carton.inner;
-    const ox = o.l * S, oy = o.h * S, oz = o.w * S; // scene Y = height
-    // semi-transparent glass box
-    const glass = new THREE.Mesh(
-      new THREE.BoxGeometry(ox, oy, oz),
-      new THREE.MeshLambertMaterial({ color: 0xbcd0ea, transparent: true, opacity: 0.12 })
-    );
-    g.add(glass);
-    const edges = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(ox, oy, oz)),
-      new THREE.LineBasicMaterial({ color: 0x1e2a44, transparent: true, opacity: 0.85 })
-    );
-    g.add(edges);
-    // product blocks inside (nx × ny × nz)
-    // X = nx (inner.l), Z(depth) = ny (inner.w), Y(height) = nz (inner.h)
-    const { nx, ny, nz } = cand.carton;
-    const cx = (inner.l / nx) * S;          // X cell
-    const cz = (inner.w / ny) * S;          // Z cell
-    const cy = (inner.h / nz) * S;          // Y cell
-    const startX = -inner.l * S / 2 + cx / 2;
-    const startZ = -inner.w * S / 2 + cz / 2;
-    const startY = -inner.h * S / 2 + cy / 2;
-    let idx = 0;
-    for (let i = 0; i < nx; i++) {            // X
-      for (let j = 0; j < ny; j++) {          // Z (depth)
-        for (let k = 0; k < nz; k++) {        // Y (height)
-          const col = PALETTE[idx % PALETTE.length];
-          const m = new THREE.Mesh(
-            new THREE.BoxGeometry(cx * 0.94, cy * 0.94, cz * 0.94),
-            new THREE.MeshLambertMaterial({ color: col })
-          );
-          m.position.set(startX + i * cx, startY + k * cy, startZ + j * cz);
-          const itemL = inner.l / nx, itemW = inner.w / ny, itemH = inner.h / nz;
-          m.userData = {
-            pickable: true,
-            z: startY + k * cy - inner.h * S / 2,      // 单品底面高度(场景)
-            name: '单品', dims: [itemL, itemW, itemH],  // mm
-            weight: cand.carton.boxWeight / (nx * ny * nz), // 单件近似净重 kg
-            layer: k + 1, row: i + 1, col: j + 1,
-            boxColor: col
-          };
-          g.add(m);
-          idx++;
-        }
-      }
-    }
-    view.userData.size = { dx: ox, dy: oy, dz: oz };
-    frameCamera(view, Math.max(ox, oy, oz));
-    updateIndicator(view, ox / 2, oy / 2, oz / 2);
-    setGroundGrid(view, Math.max(ox, oz), -oy / 2);
-    view.renderer.render(view.scene, view.camera);
-  }
-
-  function drawPallet(view, cand) {
-    const g = view.group; clearGroup(g);
-    const p = cand.pallet, pl = cand.palletLoad;
-    const baseX = p.L * S, baseY = p.baseH * S, baseZ = p.W * S;
-    // wooden base
-    const base = new THREE.Mesh(
-      new THREE.BoxGeometry(baseX, baseY, baseZ),
-      new THREE.MeshLambertMaterial({ color: 0x9c6b3f })
-    );
-    base.position.y = baseY / 2;
-    g.add(base);
-    const slats = new THREE.Mesh(
-      new THREE.BoxGeometry(baseX * 0.98, baseY * 0.35, baseZ * 0.98),
-      new THREE.MeshLambertMaterial({ color: 0xb07d4c })
-    );
-    slats.position.y = baseY + baseY * 0.18;
-    g.add(slats);
-    // carton stacking — 显式 cols×rows 计算后精确居中，箱子永不溢出托盘
-    const L = cand.carton.outer.l, W = cand.carton.outer.w, H = cand.carton.outer.h;
-    const oh = (cand.overhang || 0);
-    const spanX = p.L + 2 * oh, spanZ = p.W + 2 * oh;
-    const kind = pl.patternType || 'column';
-    const L_along_X = (pl.pattern === '0°');  // 0°=外箱 L 沿托盘 X
-    const bOL = L_along_X ? L : W;             // 基础朝向：X 方向尺寸 (mm)
-    const bOW = L_along_X ? W : L;             // 基础朝向：Z 方向尺寸 (mm)
-    const bXStep = bOL * S, bZStep = bOW * S;
-    const bCols = Math.max(0, Math.floor(spanX / bOL));
-    const bRows = Math.max(0, Math.floor(spanZ / bOW));
-    const bStartX = bCols > 0 ? -bCols * bXStep / 2 + bXStep / 2 : 0;
-    const bStartZ = bRows > 0 ? -bRows * bZStep / 2 + bZStep / 2 : 0;
-    const halfSpanXS = spanX * S / 2;
-    const cy = H * S;
-    for (let ly = 0; ly < pl.layers; ly++) {
-      for (let r = 0; r < bRows; r++) {
-        // 默认基础朝向；pinwheel 奇数行 90° 旋转
-        let rowXStep = bXStep, rowZStep = bZStep, rowCols = bCols, rowStartX = bStartX;
-        if (kind === 'pinwheel' && (r % 2)) {
-          const altOL = bOW;
-          const altXStep = altOL * S;
-          const altCols = Math.max(0, Math.floor(spanX / altOL));
-          if (altCols <= 0) continue;
-          rowXStep = altXStep;
-          rowZStep = bOL * S;
-          rowCols = altCols;
-          rowStartX = -altCols * altXStep / 2 + altXStep / 2;
-        }
-        // interlock 偶数行错位半箱
-        const rowShift = (kind === 'interlock' && (r % 2)) ? rowXStep / 2 : 0;
-        let x = rowStartX + rowShift;
-        for (let c = 0; c < rowCols; c++) {
-          // 右边界检查防止错位后溢出
-          if (x + rowXStep / 2 > halfSpanXS + 0.001) break;
-          const col3 = PALETTE[(ly * 31 + r * 17 + c * 7) % PALETTE.length];
-          const m = new THREE.Mesh(
-            new THREE.BoxGeometry(rowXStep * 0.96, cy * 0.96, rowZStep * 0.96),
-            new THREE.MeshLambertMaterial({ color: col3 })
-          );
-          const z = bStartZ + r * bZStep;
-          m.position.set(x, baseY + cy / 2 + ly * cy, z);
-          m.userData = {
-            pickable: true,
-            z: baseY + ly * cy,
-            name: '外箱', dims: [L, W, H],
-            weight: cand.carton.boxWeight,
-            layer: ly + 1, row: r + 1, col: c + 1,
-            boxColor: col3
-          };
-          g.add(m);
-          x += rowXStep;
-        }
-      }
-    }
-    const totalH = baseY + pl.layers * cy;
-    g.position.y = -totalH / 2; // center vertically
-    view.userData.size = { dx: baseX, dy: totalH, dz: baseZ };
-    frameCamera(view, Math.max(baseX, baseZ, totalH));
-    updateIndicator(view, baseX / 2, totalH / 2, baseZ / 2);
-    setGroundGrid(view, Math.max(baseX, baseZ), -totalH / 2);
-    view.renderer.render(view.scene, view.camera);
-  }
-
-  function frameCamera(view, maxDim) {
-    const d = maxDim * 2.4 + 10;
-    view.camera.position.set(d * 0.8, d * 0.7, d * 0.9);
-    view.camera.lookAt(0, 0, 0);
-    view.controls.target.set(0, 0, 0);
-    view.controls.update();
-  }
+  function frameCamera(view){const s=view.userData.size;if(!s)return;SceneKit.frame(view.camera,view.controls,s.dx,s.dy,s.dz);view.renderer.render(view.scene,view.camera);}
 
   function ensureScenes() {
     if (state.scenes) return;
@@ -582,6 +338,7 @@
       carton: makeScene(cartonCanvas),
       pallet: makeScene(palletCanvas)
     };
+    new ResizeObserver(resizeScenes).observe(document.getElementById('modeBViewport'));
   }
 
   // Continuous render loop — REQUIRED so OrbitControls drag actually repaints
@@ -593,65 +350,22 @@
   //   * startLoop() is a no-op if a loop is already running (rafId != null), so
   //     repeated A->B->A->B switches can never spawn duplicate loops AND can
   //     never fail to restart (the old loopStarted flag did the latter).
-  function startLoop() {
-    if (state.rafId != null) return;            // already running
-    if (!state.bActive || !state.scenes) return;
-    const tick = () => {
-      if (!state.bActive || !state.scenes) { state.rafId = null; return; }
-      ['carton', 'pallet'].forEach(k => {
-        const v = state.scenes[k];
-        v.controls.update();
-        v.renderer.render(v.scene, v.camera);
-      });
-      state.rafId = requestAnimationFrame(tick);
-    };
-    state.rafId = requestAnimationFrame(tick);
-  }
-
-  function stopLoop() {
-    state.bActive = false;
-    if (state.rafId != null) { cancelAnimationFrame(state.rafId); state.rafId = null; }
-  }
-
-  function resizeScenes() {
-    if (!state.scenes) return;
-    ['carton', 'pallet'].forEach(k => {
-      const v = state.scenes[k];
-      const w = v.canvas.clientWidth, h = v.canvas.clientHeight;
-      if (!w || !h) return;
-      v.camera.aspect = w / h;
-      v.camera.updateProjectionMatrix();
-      v.renderer.setSize(w, h, false);
-    });
-    if (state.selected) {
-      drawCarton(state.scenes.carton, state.selected);
-      drawPallet(state.scenes.pallet, state.selected);
+  function startLoop(){if(state.scenes)for(const v of Object.values(state.scenes))v.renderer.render(v.scene,v.camera);}
+  function stopLoop(){state.bActive=false;}
+  function resizeScenes(){
+    if(!state.scenes)return;for(const v of Object.values(state.scenes)){
+      const w=v.canvas.clientWidth,h=v.canvas.clientHeight;if(!w||!h)continue;
+      v.camera.aspect=w/h;v.camera.updateProjectionMatrix();v.renderer.setSize(w,h,false);frameCamera(v);
     }
   }
-
-  // Reset a single Mode B viewport camera to its framed default (mirrors Mode A resetView)
-  function resetViewB(which) {
-    if (!state.scenes) return;
-    if (!state.selected) return;
-    if (which === 'carton') drawCarton(state.scenes.carton, state.selected);
-    else if (which === 'pallet') drawPallet(state.scenes.pallet, state.selected);
-    if (state.rafId == null) startLoop(); // ensure loop alive after manual redraw
-  }
+  function resetViewB(which){const v=state.scenes?.[which];if(v)frameCamera(v);}
 
   // Export a single Mode B viewport as PNG (mirrors Mode A exportPNG).
   // preserveDrawingBuffer:true on the renderer guarantees a non-blank capture.
-  function exportPNGB(which) {
-    if (!state.scenes) return;
-    const v = state.scenes[which];
-    if (!v) return;
-    v.renderer.render(v.scene, v.camera);
-    const url = v.renderer.domElement.toDataURL('image/png');
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = (which === 'carton' ? 'carton-3d' : 'pallet-3d') + '.png';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+  function exportPNGB(which){
+    if(!state.selected){alert('请先重新计算。 / Calculate first.');return;}
+    const v=state.scenes?.[which];if(!v)return;setHighlightB(v,null);v.renderer.render(v.scene,v.camera);
+    ExportViewer.open({title:which==='carton'?'外箱视图 / Carton view':'托盘视图 / Pallet view',image:v.renderer.domElement.toDataURL('image/png'),filename:which+'-plan.png'});
   }
 
   // =====================================================================
@@ -666,7 +380,7 @@
       const kpiCbm = co.interior.l * co.interior.w * co.interior.h / 1e9; // mm³ → m³
       renderKPI({
         fillRate: ct.fill,
-        totalPcs: ct.totalPCS,
+        totalPcs: ct.totalPCS,pcsLabel:LANG==='zh'?'单品数量':'Total items',pcsUnit:'PCS',weightComplete:c.boxWeight>(c.tareKg??.5),fillLabel:LANG==='zh'?'整托包络 / 柜内容积':'pallet envelope / interior',
         totalCbm: kpiCbm * ct.fill,
         totalWeight: ct.totalWeight,
         maxWeight: (co.maxPayload && isFinite(co.maxPayload)) ? co.maxPayload : null,
@@ -675,16 +389,20 @@
     }
     const fillCls = ct.fill >= 0.7 ? 'good' : (ct.fill >= 0.5 ? '' : 'warn');
     const patternName = p.patternType==='interlock'?_t('bPatternInterlock'):p.patternType==='pinwheel'?_t('bPatternPinwheel'):_t('bPatternColumn');
+    el.classList.add('result-box');
     el.innerHTML = `
       <h4>${_t('bBestPlan')} · ${co.name} / ${pl.name}</h4>
-      <div class="result-row"><span>${_t('bOuterDim')}</span><span class="val">${Math.round(c.outer.l)}×${Math.round(c.outer.w)}×${Math.round(c.outer.h)} mm</span></div>
-      <div class="result-row"><span>${_t('bOuterLayout')}</span><span class="val">${c.nx}×${c.ny}×${c.nz} (内 ${Math.round(c.inner.l)}×${Math.round(c.inner.w)}×${Math.round(c.inner.h)})</span></div>
+      <div class="hint">已核对几何与数量一致性；载具参数须按实物确认。 / Geometry and counts checked; confirm actual equipment specifications.</div>
+      ${c.boxWeight>(c.tareKg??.5)?'':'<div class="plan-warning">单品重量为 0，仅作空间估算，未核定实际载重。 / Zero item weight: spatial estimate only.</div>'}
+      <div class="result-row"><span>${_t('bOuterDim')}</span><span class="val">${formatNumber(c.outer.l)}×${formatNumber(c.outer.w)}×${formatNumber(c.outer.h)} mm</span></div>
+      <div class="result-row"><span>${_t('bOuterLayout')}</span><span class="val">${c.nx}×${c.ny}×${c.nz} (内 ${formatNumber(c.inner.l)}×${formatNumber(c.inner.w)}×${formatNumber(c.inner.h)})</span></div>
+      <div class="result-row"><span>空托 / Tare · 载货上限 / Limit</span><span class="val">${p.palletTareKg} / ${p.palletMaxLoadKg} kg</span></div>
       <div class="result-row"><span>${_t('bBoxWt')}</span><span class="val">${c.boxWeight.toFixed(2)} kg</span></div>
-      <div class="result-row"><span>${_t('bPerLayer')}</span><span class="val">${p.layers} ${_t('wordLayer')} × ${p.perLayer} ${_t('wordBox')} (${patternName})</span></div>
+      <div class="result-row"><span>${_t('bPerLayer')}</span><span class="val">${layerLabel(p)}</span></div>
       <div class="result-row"><span>${_t('bPatternMode')}</span><span class="val">${patternName}</span></div>
       <div class="result-row"><span>${_t('bOverStack')}</span><span class="val">${(cand.overhang||0)}mm / ${isFinite(cand.cartonMaxStack)?cand.cartonMaxStack+_t('wordLayer'):'∞'}</span></div>
       <div class="result-row"><span>${_t('bPerPallet')}</span><span class="val">${p.perPallet} ${_t('wordBox')}</span></div>
-      <div class="result-row"><span>${_t('bPalletH')}</span><span class="val">${Math.round(p.palletHeight)} mm</span></div>
+      <div class="result-row"><span>${_t('bPalletH')}</span><span class="val">${formatNumber(p.palletHeight)} mm</span></div>
       <div class="result-row"><span>${_t('bContPallets')}</span><span class="val">${ct.totalPallets} (堆叠 ${ct.stack}×, ${ct.orientation})</span></div>
       <div class="result-row"><span>${_t('bTotalBoxes')}</span><span class="val">${ct.totalBoxes} ${_t('wordBox')}</span></div>
       <div class="result-row good"><span>${_t('bTotalPCS')}</span><span class="val">${ct.totalPCS.toLocaleString()} PCS</span></div>
@@ -694,6 +412,7 @@
     `;
   }
 
+  function layerLabel(p){const full=Math.floor(p.perPallet/p.perLayer),tail=p.perPallet%p.perLayer;return (full?full+'×'+p.perLayer:'0')+(tail?' + '+tail:'')+' = '+p.perPallet;}
   function renderTop10(list) {
     const wrap = document.getElementById('bTop10');
     if (!list.length) { wrap.innerHTML = '<div class="empty-state">' + _t('bNoPlan') + '</div>'; return; }
@@ -714,7 +433,7 @@
       const bs = [];
       if (i === iBestFill) bs.push('<span class="rec-badge fill">' + _t('recFill') + '</span>');
       if (i === iBestPCS) bs.push('<span class="rec-badge max">' + _t('recMax') + '</span>');
-      if (list.length > 1 && i === iBestBal) bs.push('<span class="rec-badge bal">' + _t('recBal') + '</span>');
+
       return bs.join('<br>');
     };
     let rows = '';
@@ -722,8 +441,8 @@
       const ct = cand.cont, c = cand.carton;
       rows += `<tr data-idx="${i}" class="${i === 0 ? 'selected' : ''}">
         <td>${i + 1}${badgeFor(i) ? `<div class="badge-cell">${badgeFor(i)}</div>` : ''}</td>
-        <td>${Math.round(c.outer.l)}×${Math.round(c.outer.w)}×${Math.round(c.outer.h)}</td>
-        <td>${cand.palletLoad.perLayer}×${cand.palletLoad.layers}</td>
+        <td>${formatNumber(c.outer.l)}×${formatNumber(c.outer.w)}×${formatNumber(c.outer.h)}</td>
+        <td>${layerLabel(cand.palletLoad)}</td>
         <td>${cand.palletLoad.perPallet}</td>
         <td>${ct.totalPallets}</td>
         <td>${ct.totalPCS.toLocaleString()}</td>
@@ -759,20 +478,21 @@
   // INPUT READ
   // =====================================================================
   function readInput() {
-    const num = id => parseFloat(document.getElementById(id).value) || 0;
+    const num = id => document.getElementById(id).value===''?NaN:Number(document.getElementById(id).value);
     const ms = parseFloat(document.getElementById('bCartonMaxStack').value);
     return {
       itemL: num('bItemL'), itemW: num('bItemW'), itemH: num('bItemH'),
       itemWeightG: num('bItemWeight'),
-      targetQty: Math.max(1, Math.round(num('bTargetQty'))),
+      targetQty: num('bTargetQty'),
       wall: num('bWall'),
       maxLoadKg: num('bMaxLoad'),
+      cartonTareKg:num('bCartonTare'),palletTareKg:num('bPalletTare'),palletMaxLoadKg:num('bPalletMaxLoad'),
       allowSide: document.getElementById('bAllowSide').checked,
       allowInvert: document.getElementById('bAllowInvert').checked,
       palletType: document.getElementById('bPalletType').value,
       containerType: document.getElementById('bContainerType').value,
-      overhang: Math.max(0, Math.min(20, num('bOverhang'))),       // 边缘溢出 mm
-      cartonMaxStack: isFinite(ms) && ms >= 1 ? Math.floor(ms) : Infinity, // 最大堆码层数
+      overhang: num('bOverhang'),       // 边缘溢出 mm
+      cartonMaxStack: document.getElementById('bCartonMaxStack').value===''?Infinity:ms, // 最大堆码层数
       pattern: document.getElementById('bPattern').value           // auto|column|interlock|pinwheel
     };
   }
@@ -792,9 +512,36 @@
   // =====================================================================
   // PUBLIC OPTIMIZE
   // =====================================================================
-  function runOptimize() {
-    const inp = readInput();
-    const res = compute(inp);
+  let workerB=null;
+  let inputRevisionB=0;
+  function invalidate(){
+    inputRevisionB++;if(workerB)workerB.cancel();
+    const had=!!state.selected||state.candidates.length;
+    state.candidates=[];state.selected=null;
+    if(!had)return;
+    document.getElementById('kpiB').innerHTML='';document.getElementById('bTop10').innerHTML='';
+    document.getElementById('bSummary').innerHTML='<div class="empty-state">输入已变更，请重新计算。 / Inputs changed; calculate again.</div>';
+    if(state.scenes)for(const v of Object.values(state.scenes)){clearGroup(v.group);v.renderer.render(v.scene,v.camera);}
+  }
+  async function runOptimize() {
+    if(workerB){workerB.cancel();return;}
+    invalidate();const revision=inputRevisionB;
+    const button=document.getElementById('bOptimize');
+    try {
+    const inp = readInput();validateInputB(inp);
+    button.textContent='停止计算 / Stop';
+    const res=await new Promise((resolve,reject)=>{
+      const w=new Worker('optimizer-worker.js?v=20261211B');workerB=w;
+      const finish=()=>{clearTimeout(timer);w.terminate();workerB=null;};
+      const timer=setTimeout(()=>{finish();reject(new Error('计算超时 / Calculation timed out'));},60000);
+      w.cancel=()=>{finish();reject(new Error('已停止 / Stopped'));};
+      w.onerror=e=>{finish();reject(new Error(e.message));};
+      w.onmessage=e=>{if(e.data.progress)return;finish();e.data.error?reject(new Error(e.data.error)):resolve(e.data.result);};
+      w.postMessage({kind:'pallet',input:inp});
+    });
+    if(revision!==inputRevisionB)return;
+    state.selected=null;document.getElementById('kpiB').innerHTML='';
+    if(state.scenes)for(const v of Object.values(state.scenes)){clearGroup(v.group);v.renderer.render(v.scene,v.camera);}
     if (res.overLimit) {
       document.getElementById('bSummary').innerHTML =
         `<div class="result-box" style="border-color:#ef4444">
@@ -811,9 +558,11 @@
     renderTop10(res.candidates);
     if (res.candidates.length) {
       selectCandidate(0);
+      if(window.innerWidth<=960)document.getElementById('modeBViewport').scrollIntoView({behavior:'smooth',block:'start'});
     } else {
       document.getElementById('bSummary').innerHTML = '<div class="empty-state">' + _t('bNoPlan') + '</div>';
     }
+    } catch(e){if(revision===inputRevisionB)alert(e.message);} finally {button.textContent=_t('bOptimize');}
   }
 
   // =====================================================================
@@ -829,6 +578,7 @@
       b.style.display = 'grid';
       btnB.classList.add('active'); btnA.classList.remove('active');
       state.bActive = true;
+      if(typeof stopReplay==='function')stopReplay();
       if (!window.THREE) {
         // Three.js not ready yet — build the scenes as soon as it loads,
         // so an early Mode B click still gets a working 3D.
@@ -839,17 +589,14 @@
       // canvases need a frame to get client size
       requestAnimationFrame(() => {
         resizeScenes();
-        if (state.selected) {
-          drawCarton(state.scenes.carton, state.selected);
-          drawPallet(state.scenes.pallet, state.selected);
-        }
+
         startLoop();   // robust: restarts on every B entry, never double-spawns
       });
     } else {
       b.style.display = 'none';
       a.style.display = 'grid';
       btnA.classList.add('active'); btnB.classList.remove('active');
-      stopLoop();      // halt + clear rafId so a later B entry restarts cleanly
+      stopLoop();if(typeof onResize==='function')onResize();      // halt + clear rafId so a later B entry restarts cleanly
     }
   }
 
@@ -861,6 +608,7 @@
   }
 
   function bind() {
+    for(const event of ['input','change'])document.getElementById('modeBView').addEventListener(event,e=>{if(e.target.closest('.panel:not(.panel-right)')){invalidate();updatePreviews();}});
     document.getElementById('btnModeA').addEventListener('click', () => showMode('A'));
     document.getElementById('btnModeB').addEventListener('click', () => showMode('B'));
     ['bAcc1', 'bAcc2', 'bAcc3'].forEach(id => {
@@ -902,7 +650,7 @@
   }
 
   // expose
-  window.PalletOptimizer = { runOptimize, showMode, resetViewB, exportPNGB, setViewB, rerender, _state: state };
+  window.PalletOptimizer = { compute, evalPallet, evalContainer, PALLETS, CONTAINERS_B, runOptimize, showMode, resetViewB, exportPNGB, setViewB, rerender, _state: state };
   // inline onclick="setViewB(...)" handlers in HTML resolve on window —
   // the IIFE would otherwise hide this function from them.
   window.setViewB = setViewB;

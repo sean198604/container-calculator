@@ -11,22 +11,22 @@ const I18N = {
     autoHint:'自动组合 20GP / 40GP / 40HQ / 45HQ 找最优搭配', containerCompare:'集装箱对比',
     products:'外箱明细', productHint:'添加各类外箱，系统统一装入同一批集装箱',
     addStd:'标准 Standard', addStk:'叠装 Stack', addSet:'套装 Set',
-    optimize:'计算最优方案', resultTitle:'装箱方案',
-    noResult:'请在左侧添加外箱，点击"计算最优方案"',
+    optimize:'计算装载方案', resultTitle:'装箱方案',
+    noResult:'请在左侧添加外箱，点击"计算装载方案"',
     ready:'拖动旋转 · 滚轮缩放 · 右键平移', resetView:'复位视角',
     name:'名称', qty:'数量', weight:'重量(kg)',
     uprightOnly:'仅正向摆放', maxStack:'最大堆码层数',
     margin:'装载余量/涨箱 %',
     typeStd:'标准', typeStk:'叠装', typeSet:'套装',
-    stackDir:'叠装方向', perStack:'每叠件数', nestInc:'嵌入量(cm)',
+    stackDir:'叠装方向', perStack:'每叠件数', nestInc:'叠加增量',
     sets:'套数', parts:'组件列表', addPart:'添加组件', qtyPerSet:'每套数量',
     containersNeeded:'需要集装箱', avgFill:'综合装载率',
-    bestPlan:'最优方案', utilisation:'装载率', target:'目标',
+    bestPlan:'推荐方案', utilisation:'装载率', target:'目标',
     perCarton:'每柜装载', totalLoaded:'总装载', perContainerPlan:'各集装箱装载方案',
     clickToView:'点击查看该柜 3D 装箱图', byProduct:'各外箱装载情况',
-    maxMatrix:'单柜最大装载矩阵', maxMatrixHint:'每种集装箱单独装每种外箱的最大数',
+    maxMatrix:'单柜装载估算', maxMatrixHint:'逐款单独试装的可行数量',
     mixed:'混装', blank:'(留空)', sub:'组件',
-    knownMode:'已知数量', maxMode:'最大装载',
+    knownMode:'已知数量', maxMode:'容量估算',
     cartonDim:'外箱尺寸', stackedDim:'叠装后尺寸',
     first:'第', secContainer:'柜',
     containerUnit:'柜',
@@ -38,15 +38,15 @@ const I18N = {
     accExpand:'展开 / 编辑', collapse:'收起', bLen:'长 L (mm)', bWid:'宽 W (mm)', bHei:'高 H (mm)', bItemWt:'单品毛重 (g)',
     bTarget:'目标装箱 PCS', bWall:'纸板厚度 (mm)', bMaxLoad:'单箱限重 (kg)', bOverhang:'边缘溢出 Overhang (mm)', bMaxStack:'最大堆码层数',
     bAllowSide:'允许侧放 (Side Loading)', bAllowInvert:'允许整体倒置 (Full Inversion)',
-    bCartonHint:'单箱毛重 = 单品净重 + 500g 箱重；超限组合自动剔除。边缘溢出与堆码层数影响打托排布与双层堆叠。',
+    bCartonHint:'单箱毛重 = 单品总重 + 空箱重量；托盘重量计入整柜限重。溢出量计入每托占地。',
     bPallet:'国际托盘', bContainer:'目标集装箱', bPattern:'打托堆叠模式', bOptimize:'计算模式B方案',
     bNote:'默认三项展开；可点"收起"收拢栏目，或点"计算模式B方案"生成联动结果。',
     bCartonTitle:'外箱拼箱透视', bPalletTitle:'托盘打托堆叠', bResultsTitle:'模式B方案', bTop10Title:'候选方案 Top 10', bEmpty:'点击"计算模式B方案"生成联动结果',
-    bBestPlan:'最优方案', bOuterDim:'外箱尺寸 (外)', bOuterLayout:'外箱排布', bBoxWt:'单箱毛重', bPerLayer:'每托层数 / 每层',
+    bBestPlan:'推荐方案', bOuterDim:'外箱尺寸 (外)', bOuterLayout:'外箱排布', bBoxWt:'单箱毛重', bPerLayer:'每托层数 / 每层',
     bPatternMode:'堆叠模式', bOverStack:'边缘溢出 / 最大堆码', bPerPallet:'每托装箱', bPalletH:'每托高度', bContPallets:'集装箱托盘数',
     bTotalBoxes:'总装箱数', bTotalPCS:'总单品 PCS', bFillRate:'整柜装载率', bGrossWt:'整柜毛重',
     bPatternColumn:'列阵 Column', bPatternInterlock:'交错 Interlocking', bPatternPinwheel:'风车 Pinwheel',
-    bNoPlan:'无可行方案，请调整参数', recFill:'🏆 最佳容积率', recMax:'📦 最大装箱数', recBal:'⚖️ 重量均衡',
+    bNoPlan:'无可行方案，请调整参数', recFill:'🏆 最佳容积率', recMax:'📦 最大装箱数', recBal:'⚖️ 毛重参考',
     thNo:'#', thCarton:'外箱(mm)', thLayerPer:'层×每', thPerPallet:'每托', thPallet:'托盘', thPCS:'总PCS', thFill:'装载率',
     bOverLimit:'⚠ 超出限重', bLimit:'限重', bOverHint:'请降低单品重量、减少每箱 PCS 或提高限重。',
     bPrevItem:'单品', bPrevWall:'箱壁', bPrevOver:'溢出', bPrevStack:'堆码', bPrevLayer:'层',
@@ -59,7 +59,7 @@ const I18N = {
     batchImportHint:'从 Excel 选中单元格区域直接 Ctrl+C 复制，粘贴到下面文本框（每行一个外箱）。<br>列顺序：<b>品名 · 长 · 宽 · 高 · 数量 · 重量</b>（品名放最后也可自动识别；品名可留空）。<br>支持 Tab / 逗号 / 多空格分隔。尺寸按当前单位（cm 或 inch）解析。',
     ratioMode:'按比例拼柜（套装装载）', ratioHint:'为每个外箱填写比例，测算一个柜最多能装多少套',
     ratio:'比例', ratioFill:'允许剩余空间补装', ratioFillNote:'补装部分会单独列出，比例不再精确',
-    ratioSummary:'当前比例', ratioResult:'按比例拼柜结果', ratioSets:'最大套数',
+    ratioSummary:'当前比例', ratioResult:'按比例拼柜结果', ratioSets:'本次可装套数',
     ratioPerSet:'每套数量', ratioTotal:'总箱数', ratioStrict:'严格比例', ratioFillMode:'含补装',
     ratioOver:'超装部分', ratioNoFit:'当前柜型装不下一套，请检查尺寸或更换柜型',
     ratioNoSet:'套装(Set)类型产品不参与比例测算，已自动忽略', ratioCalc:'正在测算比例方案…',
@@ -81,7 +81,7 @@ const I18N = {
     uprightOnly:'Upright only', maxStack:'Max Stack',
     margin:'Load margin %',
     typeStd:'Standard', typeStk:'Stack', typeSet:'Set',
-    stackDir:'Stack Dir', perStack:'Pcs/Stack', nestInc:'Nest (cm)',
+    stackDir:'Stack Dir', perStack:'Pcs/Stack', nestInc:'Stack increment',
     sets:'Sets', parts:'Parts', addPart:'Add Part', qtyPerSet:'Qty/set',
     containersNeeded:'Containers', avgFill:'Avg Fill',
     bestPlan:'Best Plan', utilisation:'Fill', target:'target',
@@ -99,9 +99,9 @@ const I18N = {
     rpPlay:'Play/Pause', rpPrev:'Prev row', rpNext:'Next row', rpClose:'Close',
     modeBSub:'Mode B · Item→Carton→Pallet (3-stage)', bItemSpec:'Item Spec', bCartonLimit:'Carton & Limits', bLogistics:'Logistics',
     accExpand:'Expand / Edit', collapse:'Collapse', bLen:'Length L (mm)', bWid:'Width W (mm)', bHei:'Height H (mm)', bItemWt:'Item Gross Wt (g)',
-    bTarget:'Target PCS', bWall:'Wall Thickness (mm)', bMaxLoad:'Carton Max Load (kg)', bOverhang:'Edge Overhang (mm)', bMaxStack:'Max Stack Layers',
+    bTarget:'Target PCS', bWall:'Wall Thickness (mm)', bMaxLoad:'Carton Capacity estimate (kg)', bOverhang:'Edge Overhang (mm)', bMaxStack:'Max Stack Layers',
     bAllowSide:'Allow Side Loading', bAllowInvert:'Allow Full Inversion',
-    bCartonHint:'Carton gross = item net + 500g box. Over-weight combos auto-rejected. Overhang & stack layers affect pallet layout.',
+    bCartonHint:'Gross mass includes editable carton and pallet tare. Overhang counts toward the pallet footprint.',
     bPallet:'Pallet', bContainer:'Target Container', bPattern:'Palletizing Pattern', bOptimize:'Optimize Stage B',
     bNote:'All three expanded by default; click "Collapse" to fold, or "Optimize Stage B" to compute.',
     bCartonTitle:'Carton Stuffing', bPalletTitle:'Pallet Stacking', bResultsTitle:'Stage B Results', bTop10Title:'Top 10 Candidates', bEmpty:'Click "Optimize Stage B" to compute',
@@ -122,7 +122,7 @@ const I18N = {
     batchImportHint:'Copy a cell range from Excel with Ctrl+C and paste into the box below (one carton per line).<br>Column order: <b>Name · L · W · H · Qty · Weight</b> (name may be last or blank; auto-detected).<br>Supports Tab / comma / space separators. Dimensions parsed in the current unit (cm or inch).',
     ratioMode:'Set Load (Ratio Mode)', ratioHint:'Set a ratio per carton to compute the max number of complete sets per container',
     ratio:'Ratio', ratioFill:'Fill leftover space', ratioFillNote:'Extra boxes are listed separately; ratio no longer exact',
-    ratioSummary:'Ratio', ratioResult:'Set Load Result', ratioSets:'Max Sets',
+    ratioSummary:'Ratio', ratioResult:'Set Load Result', ratioSets:'Sets in this plan',
     ratioPerSet:'Per Set', ratioTotal:'Total Boxes', ratioStrict:'Strict ratio', ratioFillMode:'With fill-in',
     ratioOver:'Over ratio', ratioNoFit:'This container cannot fit even one set — check dimensions or container type',
     ratioNoSet:'Set-type products are excluded from ratio calculation', ratioCalc:'Calculating set load…',
@@ -146,6 +146,7 @@ function applyI18n(){
   });
   document.getElementById('langLabel').textContent = LANG==='zh'?'English':'中文';
   document.documentElement.lang = LANG==='zh'?'zh-CN':'en';
+  updateUnitLabels();
   if (typeof refreshProducts==='function') refreshProducts();
   // 重新渲染依赖 LANG 的动态面板，使切换即时生效
   if (lastResult){
@@ -168,10 +169,7 @@ const CONTAINERS = {
   '40HQ': {L:1203.2, W:235.2, H:269.8, name:"40' HQ", maxWeight:26500},
   '45HQ': {L:1360.8, W:235.2, H:269.8, name:"45' HQ", maxWeight:25800}
 };
-const PALETTE = [
-  '#5B9BD5','#D4A04A','#6BBF8A','#D07882','#8FAED4',
-  '#E8A84C','#55B8A0','#D48F6A','#A0C76E','#C4A060',
-];
+const PALETTE = ['#377bb5','#e49638','#2b9b8f','#bd628b','#8270b4','#a48e50','#de7151','#617e96','#679c55','#a45f54'];
 
 // =====================================================================
 // UNITS — display layer only; internal computation core stays cm / kg
@@ -185,22 +183,40 @@ function fromDispWt(v){ return UNIT==='metric' ? +v : v*KG_PER_LB; }
 function lenUnit(){ return UNIT==='metric' ? 'cm' : 'in'; }
 function wtUnit(){ return UNIT==='metric' ? 'kg' : 'lbs'; }
 function fmtLen(cm,d){ if(cm==null||!isFinite(cm)) return '—';
-  return (UNIT==='metric'?+cm:cm/CM_PER_IN).toFixed(d==null?1:d)+' '+lenUnit(); }
+  return formatNumber(UNIT==='metric'?+cm:cm/CM_PER_IN)+' '+lenUnit(); }
 function fmtWt(kg,d){ if(kg==null||!isFinite(kg)) return '—';
-  return (UNIT==='metric'?+kg:kg/KG_PER_LB).toFixed(d==null?1:d)+' '+wtUnit(); }
+  return formatNumber(UNIT==='metric'?+kg:kg/KG_PER_LB)+' '+wtUnit(); }
 function fmtDims(L,W,H){ return `${fmtLen(L,1)} × ${fmtLen(W,1)} × ${fmtLen(H,1)}`; }
 function wtLabel(){ return (LANG==='zh'?'重量':'Weight')+' ('+wtUnit()+')'; }
+function formatNumber(n){return Number(n.toPrecision(12)).toString();}
+function displayLen(n){return formatNumber(toDispLen(n));}
+function displayWt(n){return formatNumber(toDispWt(n));}
+function updateUnitLabels(){
+  for(const [id,name] of [['contL','L'],['contW','W'],['contH','H'],['maxHeight',LANG==='zh'?'限高':'Max Height']]){
+    const label=document.getElementById(id)?.previousElementSibling;
+    if(label)label.textContent=name+' ('+lenUnit()+')';
+  }
+  const massLabel=document.getElementById('payloadLimit')?.previousElementSibling;if(massLabel)massLabel.textContent=(LANG==='zh'?'载重上限':'Payload limit')+' ('+wtUnit()+')';
+}
 function toggleUnit(){
+  const oldUnit=UNIT;
   UNIT = UNIT==='metric' ? 'imperial' : 'metric';
   const b=document.getElementById('unitToggle'); if(b) b.textContent = UNIT==='metric'?'cm / kg':'inch / lbs';
   // 容器自定义输入显示换算
   ['contL','contW','contH','maxHeight'].forEach(id=>{
     const el=document.getElementById(id);
-    if(el && el.value!=='') el.value = (+toDispLen(+el.value)).toFixed(1);
+    if(el && el.value!=='') el.value = String(toDispLen(oldUnit==='metric'?+el.value:+el.value*CM_PER_IN));
+    if(el && Number.isFinite(+el.placeholder) && +el.placeholder>0){
+      el.dataset.defaultCm ??= String(oldUnit==='metric'?+el.placeholder:+el.placeholder*CM_PER_IN);
+      el.placeholder=String(+toDispLen(+el.dataset.defaultCm).toFixed(6));
+    }
   });
+  const payload=document.getElementById('payloadLimit');if(payload&&payload.value!=='')payload.value=String(toDispWt(oldUnit==='metric'?+payload.value:+payload.value*KG_PER_LB));
+  updateUnitLabels();
   refreshProducts();
   if(lastResult){
     if(lastResult.mode==='known') renderResultsKnown(lastResult);
+    else if(lastResult.mode==='ratio') renderResultsRatio(lastResult);
     else renderResultsMax(lastResult);
   }
 }
@@ -225,10 +241,12 @@ let RATIO_MODE = false;
 let RATIO_FILL = false;
 
 function defaultProductName(i){ return (LANG==='zh'?'外箱':'Carton')+(i+1); }
-function getName(p,i){ return (p.name && p.name.trim()) || defaultProductName(i); }
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function getName(p,i){ return escapeHTML((p.name && p.name.trim()) || defaultProductName(i)); }
 
 // ---------- PRODUCT MANAGEMENT ----------
 function addProduct(type){
+  invalidatePlanA();
   const base = { id: productId++, type, name:'', uprightOnly:false, maxStack:null };
   if(type==='standard'){
     products.push({ ...base, L:null,W:null,H:null, weight:null, qty:null });
@@ -242,16 +260,17 @@ function addProduct(type){
   }
   refreshProducts();
 }
-function delProduct(i){ if(products.length>1){ products.splice(i,1); refreshProducts(); } }
+function delProduct(i){ if(products.length>1){ invalidatePlanA();products.splice(i,1); refreshProducts(); } }
 function updProduct(i,k,v){
   products[i][k]=v;
   // 比例变更时同步刷新顶部比例串（不重渲染产品卡，避免输入框失焦）
   if(k==='ratio' && typeof RATIO_MODE!=='undefined' && RATIO_MODE) updateRatioSummary();
 }
-function updProductLen(i,k,v){ products[i][k] = v===''?null:+fromDispLen(+v).toFixed(2); }
-function updProductWt(i,k,v){ products[i][k] = v===''?null:+fromDispWt(+v).toFixed(3); }
+function updProductLen(i,k,v){ products[i][k] = v===''?null:fromDispLen(+v); }
+function updProductWt(i,k,v){ products[i][k] = v===''?null:fromDispWt(+v); }
 function updPart(i,pIdx,k,v){ products[i].parts[pIdx][k]=v; }
-function updPartLen(i,pIdx,k,v){ products[i].parts[pIdx][k] = v===''?null:+fromDispLen(+v).toFixed(2); }
+function updPartLen(i,pIdx,k,v){ products[i].parts[pIdx][k] = v===''?null:fromDispLen(+v); }
+function updPartWt(i,pIdx,v){ products[i].parts[pIdx].weight=v===''?null:fromDispWt(+v); }
 
 // =====================================================================
 // BATCH IMPORT — paste rows copied from Excel (tab / comma / spaces)
@@ -264,36 +283,43 @@ function openBatchImport(){
   setTimeout(()=>document.getElementById('batchText').focus(),50);
 }
 function closeBatchImport(){ document.getElementById('batchModal').style.display='none'; }
+function parseBatchRow(line){
+  const sep=line.includes('\t')?'\t':line.includes(',')?',':line.includes(';')?';':null;
+  let tokens=[];
+  if(sep){let field='',quoted=false;for(let i=0;i<line.length;i++){const ch=line[i];if(ch==='"'){if(quoted&&line[i+1]==='"'){field+='"';i++;}else quoted=!quoted;}else if(ch===sep&&!quoted){tokens.push(field.trim());field='';}else field+=ch;}if(quoted)return null;tokens.push(field.trim());}
+  else tokens=line.trim().split(/\s+/);
+  const numeric=s=>/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)&&Number.isFinite(+s);
+  let name='';
+  if(tokens[0]===''&&tokens.length===6)tokens.shift();
+  else if(tokens[0]!==''&&!numeric(tokens[0]))name=tokens.shift();
+  else if(tokens.at(-1)!==''&&!numeric(tokens.at(-1)))name=tokens.pop();
+  if(tokens.some(s=>s!==''&&!numeric(s)))return null;
+  const nums=tokens.map(s=>s===''?null:+s);
+  const [L,W,H,qty=null,weight=null]=nums;
+  if(nums.length<3||nums.length>5||![L,W,H].every(n=>Number.isFinite(n)&&n>0)||
+    (qty!=null&&(!Number.isInteger(qty)||qty<0||qty>1000000))||
+    (weight!=null&&(!Number.isFinite(weight)||weight<0)))return null;
+  return {type:'standard',name,L:fromDispLen(L),W:fromDispLen(W),H:fromDispLen(H),
+    weight:weight==null?null:fromDispWt(weight),qty,uprightOnly:false,maxStack:null};
+}
 function doBatchImport(){
   const txt=document.getElementById('batchText').value;
   const msg=document.getElementById('batchMsg');
   const zh=LANG==='zh';
-  const lines=txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  const lines=txt.split(/\r?\n/).filter(l=>l.trim()!=='');
   if(!lines.length){ msg.className='hint err'; msg.textContent=zh?'请先粘贴数据':'Paste data first'; return; }
-  let ok=0, fail=0;
-  lines.forEach(line=>{
-    // Excel paste is tab-separated; fall back to comma/semicolon, then whitespace
-    let toks = line.indexOf('\t')>=0 ? line.split('\t')
-             : (/[,;]/.test(line)) ? line.split(/[,;]/)
-             : line.split(/\s+/);
-    toks = toks.map(s=>s.trim()).filter(s=>s!=='');
-    if(!toks.length){ return; }
-    const nums=[], names=[];
-    toks.forEach(tk=>{ if(/^-?\d+(\.\d+)?$/.test(tk)) nums.push(+tk); else names.push(tk); });
-    if(nums.length<3){ fail++; return; }  // 至少 L W H
-    const L=nums[0], W=nums[1], H=nums[2];
-    const qty = nums.length>3 ? Math.round(nums[3]) : null;
-    const weight = nums.length>4 ? nums[4] : null;
-    products.push({
-      id:productId++, type:'standard', name:names.join(' ').trim(),
-      L:+fromDispLen(L).toFixed(2), W:+fromDispLen(W).toFixed(2), H:+fromDispLen(H).toFixed(2),
-      weight: weight!=null ? +fromDispWt(weight).toFixed(3) : null,
-      qty, uprightOnly:false, maxStack:null
-    });
+  let ok=0, fail=0;const imported=[],invalidLines=[];
+  lines.forEach((line,i)=>{
+    const row=parseBatchRow(line);
+    if(!row){fail++;invalidLines.push(i+1);return;}
+    imported.push({...row,id:productId++});
     ok++;
   });
-  if(!ok){ msg.className='hint err';
-    msg.textContent=zh?'未解析到有效行（每行至少 长/宽/高 三个数字）':'No valid rows (need at least L/W/H per row)'; return; }
+  if(fail||!ok){ msg.className='hint err';
+    msg.textContent=(zh?'尚未导入。请修正无效行：':'Nothing imported. Correct invalid rows: ')+invalidLines.join(', ')+(zh?'。列顺序为 品名、长、宽、高、数量、重量；空数量请保留分隔符。':'. Use name, L, W, H, qty, weight; preserve empty columns.'); return; }
+  const p=products[0];
+  if(products.length===1&&p.type==='standard'&&!p.name&&!p.uprightOnly&&['L','W','H','weight','qty','maxStack','ratio'].every(k=>p[k]==null))products=[];
+  invalidatePlanA();products.push(...imported);
   refreshProducts();
   msg.className='hint ok';
   msg.textContent=`✓ ${zh?'成功导入':'Imported'} ${ok} ${zh?'个外箱':'cartons'}`+
@@ -301,11 +327,12 @@ function doBatchImport(){
   setTimeout(closeBatchImport, 900);
 }
 function addPart(i){
+  invalidatePlanA();
   products[i].parts.push({ name:'', L:null,W:null,H:null, weight:null, qtyPerSet:1, uprightOnly:false, maxStack:null });
   refreshProducts();
 }
 function delPart(i,pIdx){
-  if(products[i].parts.length>1){ products[i].parts.splice(pIdx,1); refreshProducts(); }
+  if(products[i].parts.length>1){ invalidatePlanA();products[i].parts.splice(pIdx,1); refreshProducts(); }
 }
 
 function refreshProducts(){
@@ -319,7 +346,7 @@ function refreshProducts(){
 function qtyOrRatioField(p,i){
   if(RATIO_MODE){
     return `<div><label>${t('ratio')}</label><input type="number" min="1" step="1" value="${ratioOf(p)}" placeholder="1"
-             oninput="updProduct(${i},'ratio',Math.max(1,Math.round(+this.value)||1))" onfocus="this.select()"></div>`;
+             oninput="updProduct(${i},'ratio',this.value===''?null:+this.value)" onfocus="this.select()"></div>`;
   }
   return `<div><label>${t('qty')}</label><input type="number" value="${p.qty??''}" placeholder="${t('blank')}"
            oninput="updProduct(${i},'qty',this.value===''?null:+this.value)" onfocus="this.select()"></div>`;
@@ -333,7 +360,7 @@ function renderProductCard(p,i){
     <button class="del" onclick="delProduct(${i})">×</button>
     <div style="margin-bottom:6px">
       <span class="type-badge ${typeClass}">${typeName}</span>
-      <input type="text" value="${p.name||''}" placeholder="${defaultProductName(i)}"
+      <input type="text" value="${escapeHTML(p.name||'')}" placeholder="${defaultProductName(i)}"
         oninput="updProduct(${i},'name',this.value)" onfocus="this.select()"
         style="display:inline-block;width:calc(100% - 70px);padding:4px 8px;font-weight:600">
     </div>`;
@@ -343,15 +370,15 @@ function renderProductCard(p,i){
     return `<div class="item-card" style="border-left-color:${color}">
       ${header}
       <div class="row">
-        <div><label>L (${lu})</label><input type="number" step="0.1" value="${p.L!=null?(+toDispLen(p.L)).toFixed(1):''}" placeholder="60"
+        <div><label>L (${lu})</label><input type="number" step="0.1" value="${p.L!=null?displayLen(p.L):''}" placeholder="${displayLen(60)}"
                oninput="updProductLen(${i},'L',this.value)" onfocus="this.select()"></div>
-        <div><label>W (${lu})</label><input type="number" step="0.1" value="${p.W!=null?(+toDispLen(p.W)).toFixed(1):''}" placeholder="40"
+        <div><label>W (${lu})</label><input type="number" step="0.1" value="${p.W!=null?displayLen(p.W):''}" placeholder="${displayLen(40)}"
                oninput="updProductLen(${i},'W',this.value)" onfocus="this.select()"></div>
-        <div><label>H (${lu})</label><input type="number" step="0.1" value="${p.H!=null?(+toDispLen(p.H)).toFixed(1):''}" placeholder="30"
+        <div><label>H (${lu})</label><input type="number" step="0.1" value="${p.H!=null?displayLen(p.H):''}" placeholder="${displayLen(30)}"
                oninput="updProductLen(${i},'H',this.value)" onfocus="this.select()"></div>
       </div>
       <div class="row-2" style="margin-top:6px">
-        <div><label>${wtLabel()}</label><input type="number" step="0.1" value="${p.weight!=null?(+toDispWt(p.weight)).toFixed(1):''}" placeholder="—"
+        <div><label>${wtLabel()}</label><input type="number" step="0.1" value="${p.weight!=null?displayWt(p.weight):''}" placeholder="—"
                oninput="updProductWt(${i},'weight',this.value)" onfocus="this.select()"></div>
         ${qtyOrRatioField(p,i)}
       </div>
@@ -369,15 +396,15 @@ function renderProductCard(p,i){
     return `<div class="item-card" style="border-left-color:${color}">
       ${header}
       <div class="row">
-        <div><label>L (${lu})</label><input type="number" step="0.1" value="${p.L!=null?(+toDispLen(p.L)).toFixed(1):''}" placeholder="56"
+        <div><label>L (${lu})</label><input type="number" step="0.1" value="${p.L!=null?displayLen(p.L):''}" placeholder="${displayLen(56)}"
                oninput="updProductLen(${i},'L',this.value)" onfocus="this.select()"></div>
-        <div><label>W (${lu})</label><input type="number" step="0.1" value="${p.W!=null?(+toDispLen(p.W)).toFixed(1):''}" placeholder="52"
+        <div><label>W (${lu})</label><input type="number" step="0.1" value="${p.W!=null?displayLen(p.W):''}" placeholder="${displayLen(52)}"
                oninput="updProductLen(${i},'W',this.value)" onfocus="this.select()"></div>
-        <div><label>H (${lu})</label><input type="number" step="0.1" value="${p.H!=null?(+toDispLen(p.H)).toFixed(1):''}" placeholder="82"
+        <div><label>H (${lu})</label><input type="number" step="0.1" value="${p.H!=null?displayLen(p.H):''}" placeholder="${displayLen(82)}"
                oninput="updProductLen(${i},'H',this.value)" onfocus="this.select()"></div>
       </div>
       <div class="row-2" style="margin-top:6px">
-        <div><label>${wtLabel()}</label><input type="number" step="0.1" value="${p.weight!=null?(+toDispWt(p.weight)).toFixed(1):''}" placeholder="5"
+        <div><label>${LANG==='zh'?'单件重量':'Per-piece weight'} (${wtUnit()})</label><input type="number" step="0.1" value="${p.weight!=null?displayWt(p.weight):''}" placeholder="—"
                oninput="updProductWt(${i},'weight',this.value)" onfocus="this.select()"></div>
         ${qtyOrRatioField(p,i)}
       </div>
@@ -390,9 +417,9 @@ function renderProductCard(p,i){
               <option value="W" ${p.stackDir==='W'?'selected':''}>→ W</option>
             </select>
           </div>
-          <div><label>${t('perStack')}</label><input type="number" value="${p.perStack??''}" placeholder="6"
+          <div><label>${t('perStack')}</label><input type="number" value="${p.perStack??''}" placeholder="1"
                  oninput="updProduct(${i},'perStack',this.value===''?null:+this.value)" onfocus="this.select()"></div>
-          <div><label>${t('nestInc')} (${lu})</label><input type="number" step="0.1" value="${p.nestInc!=null?(+toDispLen(p.nestInc)).toFixed(1):''}" placeholder="10"
+          <div><label>${t('nestInc')} (${lu})</label><input type="number" step="0.1" value="${p.nestInc!=null?displayLen(p.nestInc):''}" placeholder="0"
                  oninput="updProductLen(${i},'nestInc',this.value)" onfocus="this.select()"></div>
         </div>
       </div>
@@ -409,21 +436,21 @@ function renderProductCard(p,i){
     const parts = p.parts.map((pt,pIdx)=>`
       <div class="part-item">
         <button class="mini-del" onclick="delPart(${i},${pIdx})">×</button>
-        <input type="text" value="${pt.name||''}" placeholder="${t('sub')+(pIdx+1)}"
+        <input type="text" value="${escapeHTML(pt.name||'')}" placeholder="${t('sub')+(pIdx+1)}"
                oninput="updPart(${i},${pIdx},'name',this.value)" onfocus="this.select()"
                style="padding:4px 8px;margin-bottom:4px">
         <div class="row-4">
-          <div><label>L (${lenUnit()})</label><input type="number" step="0.1" value="${pt.L!=null?(+toDispLen(pt.L)).toFixed(1):''}" placeholder="90"
+          <div><label>L (${lenUnit()})</label><input type="number" step="0.1" value="${pt.L!=null?displayLen(pt.L):''}" placeholder="${displayLen(90)}"
                  oninput="updPartLen(${i},${pIdx},'L',this.value)" onfocus="this.select()"></div>
-          <div><label>W (${lenUnit()})</label><input type="number" step="0.1" value="${pt.W!=null?(+toDispLen(pt.W)).toFixed(1):''}" placeholder="85"
+          <div><label>W (${lenUnit()})</label><input type="number" step="0.1" value="${pt.W!=null?displayLen(pt.W):''}" placeholder="${displayLen(85)}"
                  oninput="updPartLen(${i},${pIdx},'W',this.value)" onfocus="this.select()"></div>
-          <div><label>H (${lenUnit()})</label><input type="number" step="0.1" value="${pt.H!=null?(+toDispLen(pt.H)).toFixed(1):''}" placeholder="40"
+          <div><label>H (${lenUnit()})</label><input type="number" step="0.1" value="${pt.H!=null?displayLen(pt.H):''}" placeholder="${displayLen(40)}"
                  oninput="updPartLen(${i},${pIdx},'H',this.value)" onfocus="this.select()"></div>
           <div><label>${t('qtyPerSet')}</label><input type="number" value="${pt.qtyPerSet??1}" placeholder="1"
                  oninput="updPart(${i},${pIdx},'qtyPerSet',+this.value)" onfocus="this.select()"></div>
           <div><label>${t('maxStack')}</label><input type="number" min="1" value="${pt.maxStack??''}" placeholder="∞"
                  oninput="updPart(${i},${pIdx},'maxStack',this.value===''?null:+this.value)" onfocus="this.select()"></div>
-          <div></div>
+          <div><label>${wtLabel()}</label><input type="number" min="0" step="any" value="${pt.weight!=null?displayWt(pt.weight):''}" placeholder="—" oninput="updPartWt(${i},${pIdx},this.value)" onfocus="this.select()"></div>
         </div>
         <label class="single-check" style="margin-top:4px;font-size:11px">
           <input type="checkbox" ${pt.uprightOnly?'checked':''}
@@ -433,7 +460,7 @@ function renderProductCard(p,i){
       ${header}
       ${RATIO_MODE ? `<div class="hint" style="color:#d97706;margin-bottom:6px">${t('ratioNoSet')}</div>` : ''}
       <label>${t('sets')}</label>
-      <input type="number" value="${p.setsQty??''}" placeholder="10"
+      <input type="number" value="${p.setsQty??''}" placeholder="1"
              oninput="updProduct(${i},'setsQty',this.value===''?null:+this.value)" onfocus="this.select()">
       <div class="part-list">
         <div style="font-size:12px;font-weight:600;color:#425060;margin-bottom:6px">${t('parts')}</div>
@@ -468,8 +495,8 @@ function getContainerCandidates(){
 }
 
 // ---------- EXPAND PRODUCTS TO PACKING UNITS ----------
-// 比例取值：正整数，默认 1（0 / 空 → 1）
-function ratioOf(p){ const v=Math.round(+(p && p.ratio!=null ? p.ratio : 1)); return v>0 ? v : 1; }
+// 空白默认 1；保留无效输入，由计算入口统一提示。
+function ratioOf(p){ return +(p?.ratio ?? 1); }
 
 function expandUnits(){
   const units = [];
@@ -477,7 +504,7 @@ function expandUnits(){
     const color = PALETTE[pIdx % PALETTE.length];
     const pname = getName(p,pIdx);
     if(p.type==='standard'){
-      const L=p.L||60, W=p.W||40, H=p.H||30;
+      const L=p.L??60, W=p.W??40, H=p.H??30;
       units.push({
         productIdx:pIdx, productName:pname, subName:pname,
         type:'standard', L, W, H, qty:p.qty,
@@ -485,30 +512,27 @@ function expandUnits(){
         uprightOnly:p.uprightOnly, color, ratio: ratioOf(p)
       });
     } else if(p.type==='stack'){
-      const L=p.L||56, W=p.W||52, H=p.H||82;
-      const n = p.perStack||1;
-      const nest = p.nestInc||0;
-      let sL=L,sW=W,sH=H;
-      if(p.stackDir==='H') sH = H + (n-1)*nest;
-      if(p.stackDir==='L') sL = L + (n-1)*nest;
-      if(p.stackDir==='W') sW = W + (n-1)*nest;
-      const stackQty = p.qty!=null ? Math.ceil(p.qty/n) : null;
-      units.push({
-        productIdx:pIdx, productName:pname,
-        subName: n>1 ? `${pname} (${n}/叠)` : pname,
-        type:'stack', L:sL, W:sW, H:sH, qty:stackQty,
-        weight: p.weight, maxStack: p.maxStack,
-        uprightOnly:p.uprightOnly, color, ratio: ratioOf(p),
-        stackMeta:{ perStack:n, nestInc:nest, dir:p.stackDir, baseL:L, baseW:W, baseH:H, totalPieces:p.qty }
-      });
+      const L=p.L??56,W=p.W??52,H=p.H??82,n=p.perStack??1,nest=p.nestInc??0;
+      if(![L,W,H].every(v=>Number.isFinite(v)&&v>0)||!Number.isInteger(n)||n<1||!Number.isFinite(nest)||nest<0||(n>1&&nest===0)||!['L','W','H'].includes(p.stackDir))throw new Error('叠装尺寸须为正数；每叠多件时必须填写大于 0 的叠加增量。 / Invalid nesting dimensions or increment.');
+      if(p.qty!=null&&(!Number.isInteger(p.qty)||p.qty<0))throw new Error('叠装数量须为非负整数。 / Invalid nested quantity.');
+      if(RATIO_MODE&&p.qty!=null&&p.qty%n)throw new Error('配比模式的叠装数量须为整叠；请清空数量或改为整叠数量。 / Set load needs complete nested stacks.');
+      const addStack=(size,qty)=>{
+        const dims={L,W,H};dims[p.stackDir]+=(size-1)*nest;
+        units.push({productIdx:pIdx,productName:pname,subName:pname+' ('+size+'/叠)',type:'stack',...dims,qty,
+          weight:p.weight==null?null:p.weight*size,maxStack:p.maxStack,uprightOnly:p.uprightOnly,color,ratio:ratioOf(p),
+          stackMeta:{perStack:size,nestInc:nest,dir:p.stackDir,baseL:L,baseW:W,baseH:H,totalPieces:p.qty}});
+      };
+      if(p.qty==null)addStack(n,null);
+      else{if(Math.floor(p.qty/n)>0)addStack(n,Math.floor(p.qty/n));if(p.qty%n)addStack(p.qty%n,1);if(p.qty===0)addStack(n,0);}
     } else if(p.type==='set'){
-      const sets = p.setsQty||1;
+      const sets = p.setsQty??1;
       (p.parts||[]).forEach((pt,ptIdx)=>{
-        const L=pt.L||90, W=pt.W||85, H=pt.H||40;
-        const perSet = pt.qtyPerSet||1;
+        const L=pt.L??90, W=pt.W??85, H=pt.H??40;
+        const perSet = pt.qtyPerSet??1;
+        if(!Number.isInteger(sets)||sets<0||!Number.isInteger(perSet)||perSet<1)throw new Error('套数与每套箱数须为有效整数。 / Invalid set quantities.');
         units.push({
           productIdx:pIdx, productName:pname,
-          subName: `${pname} · ${pt.name||(t('sub')+(ptIdx+1))}`,
+          subName: `${pname} · ${escapeHTML(pt.name)||(t('sub')+(ptIdx+1))}`,
           type:'set', L, W, H, qty: perSet*sets,
           weight: pt.weight, maxStack: pt.maxStack,
           uprightOnly:pt.uprightOnly, color,
@@ -517,7 +541,7 @@ function expandUnits(){
       });
     }
   });
-  return units.filter(u=>u.L>0&&u.W>0&&u.H>0);
+  return units;
 }
 
 // ---------- PACKING CONFIG (物理作业容差) ----------
@@ -794,7 +818,7 @@ function sortUnits(units){
 //   6. 禁止单箱补洞 (≥2箱连续)
 //   7. 优先规则矩形排布 (整行整列)
 // ──────────────────────────────────────────────────────────────────────────────
-function packContainer(container, units){
+function legacyPackContainer(container, units){
   // ── 物理作业容差：装载余量(涨箱) + 箱门/角件避让 ──
   const margin = (PACK_CFG.marginPct||0)/100;
   const doorClr = (PACK_CFG.doorClearCm||0);
@@ -815,7 +839,7 @@ function packContainer(container, units){
     return { placements:svPlacements, steps:generateSteps(svPlacements) };
   }
   // Multiple units with same dimensions: use strip packing then distribute spatially
-  const distinctDims=new Set(units.map(u=>`${Math.round(u.L*10)},${Math.round(u.W*10)},${Math.round(u.H*10)},${!!u.uprightOnly}`));
+  const distinctDims=new Set(units.map(u=>`${u.L},${u.W},${u.H},${!!u.uprightOnly},${u.maxStack},${u.weight}`));
   if(distinctDims.size===1){
     const u0=units[0];
     const totalQty=units.reduce((s,u)=>{
@@ -1269,62 +1293,14 @@ function packContainer(container, units){
 // Groups placements by SKU (same SKU = one step), ordered by loading sequence.
 // Format: "底层起装 [产品名] [列]×[排]×[层] (N箱)"
 function generateSteps(placements){
-  if(!placements.length) return [];
-
-  // Group all placements by SKU (unitIdx), maintaining loading order
-  // Loading order = by the FIRST occurrence of each SKU (back→front, bottom→up)
-  const skuFirstX={};
-  for(const p of placements){
-    if(!(p.unitIdx in skuFirstX)) skuFirstX[p.unitIdx]=p.x;
-    else skuFirstX[p.unitIdx]=Math.min(skuFirstX[p.unitIdx], p.x);
+  const groups=[],byKey=new Map();let current=null;
+  for(const p of [...placements].sort((a,b)=>a.z-b.z||a.x-b.x||a.y-b.y)){
+    const key=[p.z,p.unitIdx,p.L,p.W,p.H].join(':');
+    current=byKey.get(key);
+    if(!current){current={key,step:groups.length+1,name:p.name||p.productName,unitIdx:p.unitIdx,count:0,nx:1,ny:1,nz:1,minX:p.x,maxX:p.x+p.L,minZ:p.z,maxZ:p.z+p.H,dims:[p.L,p.W,p.H],color:p.color};groups.push(current);byKey.set(key,current);}
+    current.count++;current.minX=Math.min(current.minX,p.x);current.maxX=Math.max(current.maxX,p.x+p.L);
   }
-
-  // Get unique SKU order (by their starting X position, then Z)
-  const skuOrder=[...new Set(placements.map(p=>p.unitIdx))];
-  skuOrder.sort((a,b)=>{
-    const xa=skuFirstX[a]||0, xb=skuFirstX[b]||0;
-    return xa-xb;
-  });
-
-  const steps=[];
-  let stepNum=0;
-
-  for(const unitIdx of skuOrder){
-    const group=placements.filter(p=>p.unitIdx===unitIdx);
-    if(!group.length) continue;
-
-    const count=group.length;
-    const name=group[0].productName||group[0].name||`Unit${unitIdx}`;
-
-    // Analyse grid dimensions (loop-based to avoid stack overflow with large arrays)
-    const xSet=new Set(), ySet=new Set(), zSet=new Set();
-    let minX=Infinity, maxX=-Infinity, minZ=Infinity, maxZ=-Infinity;
-    for(const p of group){
-      xSet.add(Math.round(p.x*10));
-      ySet.add(Math.round(p.y*10));
-      zSet.add(Math.round(p.z*10));
-      if(p.x<minX) minX=p.x;
-      if(p.x+p.L>maxX) maxX=p.x+p.L;
-      if(p.z<minZ) minZ=p.z;
-      if(p.z+p.H>maxZ) maxZ=p.z+p.H;
-    }
-
-    const cols=xSet.size;
-    const rows=ySet.size;
-    const layers=zSet.size;
-
-    stepNum++;
-    steps.push({
-      step:stepNum,
-      name,
-      unitIdx, count, nx:cols, ny:rows, nz:layers,
-      minX, maxX, minZ, maxZ,
-      dims:[group[0].L, group[0].W, group[0].H],
-      color: group[0].color||'#888',
-    });
-  }
-
-  return steps;
+  return groups;
 }
 
 // ─── Scoring function ────────────────────────────────────────────────────────
@@ -1346,7 +1322,7 @@ function scorePackingResult(container, placements, steps){
   const maxZ=placements.reduce((m,p)=>Math.max(m,p.z+p.H),0);
   for(const p of placements){
     if(p.z<1) bottomArea+=p.L*p.W;
-    const w=p.stackMeta?.weight||0;
+    const w=p.weight||0;
     totalWeight+=w;
     if(w>0&&maxZ>0) heavyAtBottom+=w*(1-p.z/maxZ);
   }
@@ -1363,11 +1339,12 @@ function scorePackingResult(container, placements, steps){
 // 未录入重量时退化为几何中心（等质量），并在结果中标注。
 function computeCoG(placements, container){
   const L=container.L, W=container.W, H=container.H;
-  let M=0, sx=0, sy=0, sz=0, hasWeight=false;
+  let M=0, sx=0, sy=0, sz=0;
+  const hasWeight=placements.length>0 && placements.every(p=>p.weight>0 && isFinite(p.weight));
   for(const p of placements){
     const w=(p.weight && isFinite(p.weight) && p.weight>0) ? p.weight : 0;
-    if(w>0) hasWeight=true;
-    const m = w>0 ? w : 1; // 无重量时按等质量求几何中心
+    
+    const m = hasWeight ? w : p.L*p.W*p.H; // 无重量时按等质量求几何中心
     M += m;
     sx += m*(p.x + p.L/2);
     sy += m*(p.y + p.W/2);
@@ -1483,72 +1460,69 @@ function simulateKnownSingle(container, targets){
 
 // ---------- OPTIMIZE ----------
 function syncPackCfg(){
-  const m = parseFloat(document.getElementById('loadMargin') && document.getElementById('loadMargin').value);
-  if(isFinite(m)) PACK_CFG.marginPct = Math.max(0, Math.min(5, m));
+  const raw=document.getElementById('loadMargin')?.value;
+  const m=raw===''?NaN:Number(raw);
+  if(!Number.isFinite(m)||m<0||m>5)throw new Error('装载余量须为 0–5%。 / Margin must be 0–5%.');
+  PACK_CFG.marginPct=m;
 }
 
-function runOptimize(){
-  syncPackCfg();
-  // 按比例拼柜（Set Load）：走独立的套数搜索流程（异步，避免长时间阻塞界面）
-  if(RATIO_MODE){ runRatioOptimize(); return; }
-  const units = expandUnits();
-  if(!units.length){ alert('请添加外箱 / Please add cartons'); return; }
-  units.forEach((u,idx)=>{ u.unitIdx = idx; u.__unitIdx = idx; });
-
-  const anyQty = units.some(u=>u.qty!=null && u.qty>0);
-
-  selectedContainerIdx = 0;
-
-  if(anyQty){
-    const packedUnits = units.map(u=>({
-      ...u,
-      qty: (u.qty!=null && u.qty>0) ? u.qty : 99999,
-      isUnlimited: !(u.qty!=null && u.qty>0)
-    }));
-    const containersUsed = simulateKnown(packedUnits);
-    const totalCounts = {};
-    containersUsed.forEach(cu=>{
-      Object.keys(cu.counts).forEach(k=>{ totalCounts[k]=(totalCounts[k]||0)+cu.counts[k]; });
+let activePackingWorker=null;
+let inputRevisionA=0;
+function invalidatePlanA(){
+  inputRevisionA++;if(activePackingWorker)activePackingWorker.cancel();
+  const hadResult=!!lastResult;lastResult=null;
+  if(!hadResult)return;
+  const result=document.getElementById('results'),kpi=document.getElementById('kpiA');
+  if(result)result.innerHTML='<div class="empty-state">输入已变更，请重新计算。 / Inputs changed; calculate again.</div>';
+  if(kpi)kpi.innerHTML='';clearScene();hideReplay();animate();
+}
+async function runOptimize(){
+  if(activePackingWorker){ activePackingWorker.cancel(); return; }
+  invalidatePlanA();const revision=inputRevisionA;
+  try {
+    syncPackCfg();
+    const mh=document.getElementById('maxHeight');if(mh.value!==''&&(!Number.isFinite(+mh.value)||+mh.value<=0))throw new Error('限高必须大于 0，或留空。 / Height limit must be positive or blank.');
+    const all=expandUnits(), units=RATIO_MODE?all.filter(u=>u.type!=='set'):all;
+    const req={units,containers:ratioContainers(),config:{...PACK_CFG},
+      mode:RATIO_MODE?'ratio':units.some(u=>u.qty!=null)?'known':'max',fill:RATIO_FILL,ignoredSets:all.length-units.length,inputWarnings:[]};
+    if(products.some(p=>p.type==='set'?p.parts.some(pt=>['L','W','H'].some(k=>pt[k]==null)):['L','W','H'].some(k=>p[k]==null)))req.inputWarnings.push('有尺寸留空，使用界面示例尺寸：此结果仅供演示，实际货物需填写实测尺寸。 / Missing dimensions use example values: demonstration only.');
+    req.containers.forEach(c=>PackingGeometry.validateInput(c,units));
+    setPackingBusy(true);
+    const result=await new Promise((resolve,reject)=>{
+      if(typeof Worker==='undefined'||location.protocol==='file:') {reject(new Error('请通过 HTTP 服务打开项目，以启用独立计算线程。 / Open via the included HTTP server.'));return;}
+      const worker=new Worker('optimizer-worker.js?v=20261211B');activePackingWorker=worker;
+      const timer=setTimeout(()=>{worker.terminate();reject(new Error('计算超过 60 秒，已停止。请减少货物种类或拆分任务。 / Calculation timed out.'));},60000);
+      worker.cancel=()=>{clearTimeout(timer);worker.terminate();reject(new Error('已停止 / Stopped'));};
+      worker.onmessage=e=>{if(e.data.progress){showRatioBusy(true,'计算中 / Computing · '+e.data.progress);return;}
+        clearTimeout(timer);worker.terminate();if(e.data.error)reject(new Error(e.data.error));else resolve(e.data.result);};
+      worker.onerror=e=>{clearTimeout(timer);worker.terminate();reject(new Error(e.message||'计算线程加载失败 / Worker failed'));};
+      worker.postMessage(req);
     });
-    const totalVol = containersUsed.reduce((s,c)=>s+c.volume,0);
-    const totalCap = containersUsed.reduce((s,c)=>s+c.container.L*c.container.W*c.container.H,0);
-    const result = {
-      mode:'known', units: packedUnits, containersUsed,
-      containersNeeded: containersUsed.length,
-      totalCounts,
-      avgFillRate: totalCap>0 ? totalVol/totalCap : 0
-    };
-    lastResult = result;
-    renderResultsKnown(result);
-    if(containersUsed.length) render3DContainer(containersUsed[0]);
-  } else {
-    const cands = getContainerCandidates();
-    const byContainer = cands.map(c=>{
-      const perUnit = units.map(u=>{
-        const f = simpleBestFit(c.L,c.W,c.H,u.L,u.W,u.H,u.uprightOnly);
-        return { unit:u, count: f.count };
-      });
-      const mixUnits = units.map(u=>({...u, qty:null}));
-      const packResult = packContainer(c, mixUnits);
-      const placements = packResult.placements;
-      const steps = packResult.steps;
-      const counts = {};
-      placements.forEach(p=>{ counts[p.unitIdx]=(counts[p.unitIdx]||0)+1; });
-      const vol = placements.reduce((s,p)=>s+p.L*p.W*p.H,0);
-      const scoring = scorePackingResult(c, placements, steps);
-      return { container:c, perUnit, placements, steps, counts,
-               mixTotal: Object.values(counts).reduce((s,v)=>s+v,0),
-               fillRate: vol/(c.L*c.W*c.H), scoring };
-    });
-    byContainer.sort((a,b)=> b.scoring.score - a.scoring.score);
-    const result = {
-      mode:'max', units, byContainer,
-      best: byContainer[0]
-    };
-    lastResult = result;
-    renderResultsMax(result);
-    render3DContainer(byContainer[0]);
-  }
+    if(revision!==inputRevisionA)return;
+    lastResult=result;selectedContainerIdx=0;
+    if(result.mode==='known')renderResultsKnown(result);
+    else if(result.mode==='ratio')renderResultsRatio(result);
+    else renderResultsMax(result);
+    renderPlanWarnings(result);
+    const first=result.mode==='known'?result.containersUsed[0]:result.mode==='ratio'?result:result.best;
+    if(first)render3DContainer(first);else{clearScene();hideReplay();}
+    if(window.innerWidth<=960)document.getElementById('viewport').scrollIntoView({behavior:'smooth',block:'start'});
+  } catch(e){ if(revision===inputRevisionA)alert(e.message); }
+  finally{activePackingWorker=null;setPackingBusy(false);}
+}
+function setPackingBusy(on){
+  const btn=document.getElementById('optimizeA');
+  if(btn)btn.textContent=on?'停止计算 / Stop':t('optimize');
+  showRatioBusy(on,'正在检查摆放与约束 / Checking placements…');
+}
+function renderPlanWarnings(r){
+  const parent=document.getElementById('results');
+  parent.querySelector('.plan-notices')?.remove();
+  const node=document.createElement('div');node.className='plan-notices';
+  const status=document.createElement('p');status.className='plan-warning';status.textContent='已核对输入约束与数量一致性；未校验装卸通道、抗压、绑扎或轴荷。 / Checked input constraints and counts; handling access, strength, securing and axle loads are not verified.';node.appendChild(status);
+  for(const msg of r.warnings||[]){const el=document.createElement('p');el.className='plan-warning';el.textContent=msg;node.appendChild(el);}
+  for(const item of r.unplaced||[]){const el=document.createElement('p');el.className='plan-warning';el.textContent=`未装 / Unpacked: ${item.name} × ${item.qty}`;node.appendChild(el);}
+  parent.prepend(node);
 }
 
 // =====================================================================
@@ -1573,6 +1547,9 @@ function ratioUIYield(){
 
 // 目标柜型：指定柜型返回 1 个；auto 返回 4 个候选（随后按理论上界挑最优）
 function ratioContainers(){
+  const rawPayload=document.getElementById('payloadLimit')?.value;
+  const payload=rawPayload==null||rawPayload===''?null:fromDispWt(+rawPayload);
+  if(payload!=null&&(!Number.isFinite(payload)||payload<=0))throw new Error('载重上限须大于 0。 / Payload must be positive.');
   const containerType = document.getElementById('containerType').value;
   const mhRaw = +document.getElementById('maxHeight').value;
   const mh = mhRaw>0 ? fromDispLen(mhRaw) : 0;
@@ -1580,12 +1557,13 @@ function ratioContainers(){
     const L=fromDispLen(valOrPh(document.getElementById('contL')));
     const W=fromDispLen(valOrPh(document.getElementById('contW')));
     const H=fromDispLen(valOrPh(document.getElementById('contH')));
-    return [{ L, W, H, name:t('custom'), key:'custom', maxWeight:Infinity }];
+    return [{ L, W, H:mh>0?Math.min(H,mh):H, name:t('custom'), key:'custom', maxWeight:payload??Infinity }];
   }
   const keys = containerType==='auto' ? ['20GP','40GP','40HQ','45HQ'] : [containerType];
   return keys.map(k=>{
     const c = { ...CONTAINERS[k], key:k };
     if(mh>0 && mh<c.H) c.H = mh;
+    if(payload!=null)c.maxWeight=payload;
     return c;
   });
 }
@@ -1758,6 +1736,7 @@ function renderResultsRatio(r){
   if(r.steps) html += renderSteps(r.steps);
   html += renderCoGBox(computeCoG(r.placements||[], r.container));
   box.innerHTML = html + renderLegend(r.units);
+  renderPlanWarnings(r);
 }
 
 // 切换「按比例拼柜」模式：产品卡的数量输入 → 比例输入
@@ -1776,7 +1755,7 @@ function updateRatioSummary(){
   const el = document.getElementById('ratioSummary');
   if(!el) return;
   if(!RATIO_MODE){ el.textContent = ''; return; }
-  const us = expandUnits().filter(u=>u.type!=='set');
+  let us;try{us=expandUnits().filter(u=>u.type!=='set');}catch(e){el.textContent=LANG==='zh'?'请完成有效参数':'Complete valid inputs';return;}
   el.textContent = us.length ? t('ratioSummary') + ': ' + us.map(u=>u.ratio||1).join(' : ') : '';
 }
 
@@ -1829,9 +1808,9 @@ function renderCoGBox(cog){
   if(!cog) return '';
   const cls = cog.tipRisk ? 'warn' : 'good';
   const warnTxt = cog.tipRisk
-    ? `<span style="color:#ef4444;font-weight:700">⚠ ${LANG==='zh'?'偏重/倾覆风险':'Tipping Risk'}</span>`
-    : `<span style="color:#10b981;font-weight:700">✓ ${LANG==='zh'?'重心安全':'CoG Safe'}</span>`;
-  const wtNote = cog.hasWeight ? '' : ` <span style="color:#b45309">(${LANG==='zh'?'未录入重量·几何中心':'No weight·geometric'})</span>`;
+    ? `<span style="color:#ef4444;font-weight:700">⚠ ${LANG==='zh'?'偏移超过设定阈值':'Offset above threshold'}</span>`
+    : `<span style="color:#10b981;font-weight:700">✓ ${LANG==='zh'?'偏移在设定阈值内':'Offset within threshold'}</span>`;
+  const wtNote = cog.hasWeight ? '' : ` <span style="color:#b45309">(${LANG==='zh'?'重量不完整·体积中心':'Incomplete weights · volume centre'})</span>`;
   return `<div class="result-box"><h4>⚖️ ${LANG==='zh'?'三维重心 CoG':'Center of Gravity'}</h4>
     <div class="result-row"><span>${LANG==='zh'?'状态':'Status'}</span><span class="val ${cls}">${warnTxt}${wtNote}</span></div>
     <div class="result-row"><span>CoG (X, Y, Z)</span><span class="val">${fmtLen(cog.cog.x)}, ${fmtLen(cog.cog.y)}, ${fmtLen(cog.cog.z)}</span></div>
@@ -1851,8 +1830,8 @@ function renderSteps(steps){
     const layerLabel = s.minZ<1 ? t('stepFromBottom')
       : (zh?`从高${Math.round(toDispLen(s.minZ))}${U}起`:`from ${Math.round(toDispLen(s.minZ))}${U} up`);
     const instr = zh
-      ? `${layerLabel}${t('wordLoad')} ${s.name} ${s.nx}${t('wordCol')}×${s.ny}${t('wordRow')}×${s.nz}${t('wordLayer')}（${s.count}${t('wordBox')}）`
-      : `${layerLabel} ${t('wordLoad')} ${s.name}: ${s.nx}×${s.ny}×${s.nz} (${s.count} ${t('wordBox')}s)`;
+      ? `${layerLabel}${t('wordLoad')} ${s.name} ${s.count}${t('wordBox')}`
+      : `${layerLabel} ${t('wordLoad')} ${s.name}: ${s.count} ${t('wordBox')}s`;
     const hPart = s.nz>1 ? (zh?`（高${Math.round(toDispLen(s.minZ))}-${Math.round(toDispLen(s.maxZ))}${U}）`:` (h ${Math.round(toDispLen(s.minZ))}-${Math.round(toDispLen(s.maxZ))}${U})`) : '';
     const detail = zh
       ? `X:${Math.round(toDispLen(s.minX))}-${Math.round(toDispLen(s.maxX))}${U}${hPart}，${t('wordOrient')} ${fmtDims(s.dims[0],s.dims[1],s.dims[2])}`
@@ -1881,7 +1860,7 @@ function renderResultsKnown(r){
     fillRate: r.avgFillRate,
     totalPcs: Object.values(r.totalCounts).reduce((s,v)=>s+v,0),
     totalCbm, totalWeight: totalW,
-    maxWeight: null
+    maxWeight: r.containersUsed.length===1?r.containersUsed[0].container.maxWeight:null
   });
   let html = '';
   html += `<div class="result-box">
@@ -1925,9 +1904,7 @@ function renderResultsKnown(r){
     let extra = '';
     if(u.type==='stack' && u.stackMeta){
       const pieces = total * u.stackMeta.perStack;
-      const pieceTarget = u.stackMeta.totalPieces;
-      const pieceTargetStr = pieceTarget && !isUnlimited ? ' / '+fmt(pieceTarget) : '';
-      extra = ` (${fmt(pieces)} ${LANG==='zh'?'件':'pcs'}${pieceTargetStr})`;
+      extra = ` (${fmt(pieces)} ${LANG==='zh'?'件':'pcs'} · ${u.stackMeta.perStack}/${LANG==='zh'?'叠':'stack'})`;
     }
     const valStr = isUnlimited
       ? `${fmt(total)} ${LANG==='zh'?'(填充剩余空间)':'(fill remaining)'}`
@@ -1940,6 +1917,7 @@ function renderResultsKnown(r){
   const selCuR = r.containersUsed[selectedContainerIdx];
   if(selCuR) html += renderCoGBox(computeCoG(selCuR.placements||[], selCuR.container));
   box.innerHTML = html + renderLegend(r.units);
+  renderPlanWarnings(r);
 }
 
 function renderResultsMax(r){
@@ -1957,7 +1935,7 @@ function renderResultsMax(r){
   let html = '';
   html += `<div class="result-box">
     <h4>🏆 ${t('bestPlan')} <span class="tag">${t('maxMode')}</span> — ${best.container.name}</h4>
-    <div class="result-row good"><span>${LANG==='zh'?'混装最多可装':'Mixed Max'}</span>
+    <div class="result-row good"><span>${LANG==='zh'?'本次方案可装':'Mixed Max'}</span>
       <span class="val">${fmt(best.mixTotal)} ${LANG==='zh'?'箱':'boxes'}</span></div>
     <div class="result-row ${rateClass(best.fillRate)}"><span>${t('utilisation')}</span>
       <span class="val">${rateBadge(best.fillRate)}</span></div>
@@ -2002,11 +1980,12 @@ function renderResultsMax(r){
       <div class="result-row"><span>${LANG==='zh'?'综合得分':'Total'}</span><span class="val">${(sc.score*100).toFixed(1)}</span></div>
       <div class="result-row"><span>${LANG==='zh'?'装载率':'Utilization'} (50%)</span><span class="val">${pct(sc.utilization)}</span></div>
       <div class="result-row"><span>${LANG==='zh'?'操作简洁性':'Simplicity'} (30%)</span><span class="val">${(sc.simplicity*100).toFixed(1)}</span></div>
-      <div class="result-row"><span>${LANG==='zh'?'稳定性':'Stability'} (20%)</span><span class="val">${(sc.stability*100).toFixed(1)}</span></div>
+      <div class="result-row"><span>${LANG==='zh'?'占地与配重评分':'Footprint / weight score'} (20%)</span><span class="val">${(sc.stability*100).toFixed(1)}</span></div>
     </div>`;
   }
   if(best) html += renderCoGBox(computeCoG(best.placements||[], best.container));
   box.innerHTML = html + renderLegend(r.units);
+  renderPlanWarnings(r);
 }
 
 function selectContainer(i){
@@ -2029,53 +2008,30 @@ function selectMaxContainer(i){
 let scene, camera, renderer, controls, boxesGroup, containerMesh;
 
 function initThree(){
-  const canvas = document.getElementById('canvas');
-  const vp = document.getElementById('viewport');
-  // 防御：layout 未完成时 clientWidth/clientHeight 可能为 0 → canvas 黑屏
-  let w = vp.clientWidth, h = vp.clientHeight;
-  if (!w || !h) { w = 800; h = 500; }
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xeef2f8);
-  camera = new THREE.PerspectiveCamera(45, w/h, 1, 50000);
-  camera.position.set(1500, 1200, 1800);
-  renderer = new THREE.WebGLRenderer({canvas, antialias:true, preserveDrawingBuffer:true});
-  renderer.setSize(w,h); renderer.setPixelRatio(window.devicePixelRatio||1);
-  controls = new THREE.OrbitControls(camera, renderer.domElement);
-  controls.target.set(0,0,0); controls.update();
-  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-  const dl = new THREE.DirectionalLight(0xffffff, 0.55); dl.position.set(1,1.5,1); scene.add(dl);
-  const dl2 = new THREE.DirectionalLight(0xffffff, 0.3); dl2.position.set(-1,0.5,-1); scene.add(dl2);
-  const grid = new THREE.GridHelper(2500, 25, 0x888888, 0xcccccc); scene.add(grid);
-  boxesGroup = new THREE.Group(); scene.add(boxesGroup);
-  // 立即渲染一帧确保 canvas 非黑
-  try { renderer.render(scene, camera); } catch(e) { console.error('[Mode A] first render failed:', e); }
-  animate();
-  window.addEventListener('resize', onResize);
-  initPick();
-  // layout 完成后再校准一次尺寸（修复首帧黑屏）
-  requestAnimationFrame(() => {
-    const w2 = vp.clientWidth, h2 = vp.clientHeight;
-    if (w2 && h2 && (w2 !== w || h2 !== h)) {
-      renderer.setSize(w2, h2);
-      camera.aspect = w2 / h2;
-      camera.updateProjectionMatrix();
-    }
-  });
+  const canvas=document.getElementById('canvas'),vp=document.getElementById('viewport');
+  const w=vp.clientWidth||800,h=vp.clientHeight||500;
+  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(36,w/h,.1,50000);
+  renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});renderer.setSize(w,h,false);
+  SceneKit.setup(scene,renderer,1400);
+  controls=new THREE.OrbitControls(camera,canvas);controls.enableDamping=false;controls.addEventListener('change',animate);
+  boxesGroup=new THREE.Group();scene.add(boxesGroup);
+  drawContainer(589.8,235.2,239.3);frameCamera(589.8,235.2,239.3);
+  initPick();new ResizeObserver(onResize).observe(vp);animate();
 }
 function onResize(){
-  const vp=document.getElementById('viewport');
-  const w = Math.max(vp.clientWidth, 1), h = Math.max(vp.clientHeight, 1);
-  camera.aspect=w/h;
-  camera.updateProjectionMatrix();
-  renderer.setSize(w, h);
+  if(!renderer)return;
+  const vp=document.getElementById('viewport');if(!vp.clientWidth||!vp.clientHeight)return;
+  camera.aspect=vp.clientWidth/vp.clientHeight;camera.updateProjectionMatrix();renderer.setSize(vp.clientWidth,vp.clientHeight,false);
+  if(currentSceneContainer)frameCamera(currentSceneContainer.L,currentSceneContainer.W,currentSceneContainer.H);
+  animate();
 }
-function animate(){ requestAnimationFrame(animate); controls.update(); renderer.render(scene,camera); }
+function animate(){if(renderer&&scene&&camera&&document.getElementById('modeAView')?.style.display!=='none')renderer.render(scene,camera);}
 function clearScene(){
-  while(boxesGroup.children.length) boxesGroup.remove(boxesGroup.children[0]);
-  if(containerMesh){ scene.remove(containerMesh); containerMesh=null; }
-  const toRemove = scene.children.filter(c=>c.userData&&c.userData.tempHelper);
-  toRemove.forEach(c=>scene.remove(c));
+  if(!scene)return;stopReplay();hlEdge=null;hideTooltip();
+  SceneKit.clear(boxesGroup);if(containerMesh){SceneKit.dispose(containerMesh);containerMesh=null;}
+  scene.children.filter(c=>c.userData?.tempHelper).forEach(SceneKit.dispose);animate();
 }
+let currentSceneContainer=null;
 
 function makeLabelSprite(text, bg){
   const canvas = document.createElement('canvas');
@@ -2092,49 +2048,8 @@ function makeLabelSprite(text, bg){
 }
 
 function drawContainer(L,W,H){
-  const geo = new THREE.BoxGeometry(L,H,W);
-  const edges = new THREE.EdgesGeometry(geo);
-  const line = new THREE.LineSegments(edges,
-    new THREE.LineBasicMaterial({color:0x1e2a44, transparent:true, opacity:0.7}));
-  line.position.set(L/2,H/2,W/2); scene.add(line); containerMesh=line;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(L,W),
-    new THREE.MeshBasicMaterial({color:0xe6ecf4, side:THREE.DoubleSide}));
-  floor.rotation.x=-Math.PI/2; floor.position.set(L/2,-0.5,W/2);
-  floor.userData.tempHelper=true; scene.add(floor);
-  const backWall = new THREE.Mesh(new THREE.PlaneGeometry(W,H),
-    new THREE.MeshBasicMaterial({color:0xc9d4e3, side:THREE.DoubleSide}));
-  backWall.rotation.y=Math.PI/2; backWall.position.set(-0.5,H/2,W/2);
-  backWall.userData.tempHelper=true; scene.add(backWall);
-  const backLabel = makeLabelSprite(LANG==='zh'?'里端 FRONT':'FRONT','rgba(107,120,148,0.92)');
-  const bs = Math.min(W*0.35,200);
-  backLabel.scale.set(bs*2.2, bs*0.6, 1);
-  backLabel.position.set(-20, H*0.5, W/2); backLabel.userData.tempHelper=true;
-  scene.add(backLabel);
-  // Door end — subtle frame only, no blocking overlay
-  const dfGeo = new THREE.BufferGeometry();
-  const dfv = new Float32Array([
-    L,0,0, L,H,0,  L,H,0, L,H,W,  L,H,W, L,0,W,  L,0,W, L,0,0
-  ]);
-  dfGeo.setAttribute('position', new THREE.BufferAttribute(dfv,3));
-  const df = new THREE.LineSegments(dfGeo, new THREE.LineBasicMaterial({color:0xef4444}));
-  df.userData.tempHelper=true; scene.add(df);
-  // Door label — well above container so it doesn't block boxes
-  const doorLabel = makeLabelSprite(LANG==='zh'?'门 DOOR':'DOOR','rgba(161,74,60,0.9)');
-  const ds = Math.max(W*0.4, 140);
-  doorLabel.scale.set(ds*2.2, ds*0.55, 1);
-  doorLabel.position.set(L, H+H*0.35, W/2);
-  doorLabel.userData.tempHelper=true; scene.add(doorLabel);
-  // Load direction arrow — below floor so it doesn't obscure boxes
-  const arrowDir = new THREE.Vector3(-1,0,0);
-  const arrowLen = Math.min(L*0.4, 400);
-  const arrow = new THREE.ArrowHelper(arrowDir, new THREE.Vector3(L-5, -H*0.08, W/2),
-    arrowLen, 0xef4444, arrowLen*0.14, arrowLen*0.08);
-  arrow.userData.tempHelper=true; scene.add(arrow);
-  const loadLabel = makeLabelSprite(LANG==='zh'?'← 装入方向':'← LOAD','rgba(239,68,68,0.92)');
-  const ls = Math.max(W*0.3,100);
-  loadLabel.scale.set(ls*2, ls*0.55, 1);
-  loadLabel.position.set(L-arrowLen/2, -H*0.15, W/2);
-  loadLabel.userData.tempHelper=true; scene.add(loadLabel);
+  if(!scene)return;
+  currentSceneContainer={L,W,H};containerMesh=new THREE.Group();SceneKit.container(containerMesh,L,W,H);scene.add(containerMesh);
 }
 
 function drawBox(x,y,z,L,W,H,color,label,meta){
@@ -2187,55 +2102,16 @@ function drawStackBox(x,y,z,L,W,H,color,label,stackMeta,meta){
 }
 
 function drawPlacements(placements){
-  // Determine if this is a mixed-product load
-  const productSet = new Set(placements.map(p=>p.productIdx));
-  const isMixed = productSet.size > 1;
-
-  // For mixed loads: label more aggressively so each product region is clear
-  const byProd = {};
-  placements.forEach((p,i)=>{
-    const key = p.productIdx;
-    if(!byProd[key]) byProd[key] = [];
-    byProd[key].push({p,i});
-  });
-  const toLabel = new Set();
-  Object.values(byProd).forEach(arr=>{
-    arr.sort((a,b)=>{
-      if(Math.abs(b.p.z-a.p.z)>1) return b.p.z-a.p.z;
-      return (b.p.x+b.p.y)-(a.p.x+a.p.y);
-    });
-    // Mixed: label top box in each distinct region (every ~15 boxes)
-    // Single: label just top 1-2
-    const labelCount = isMixed
-      ? Math.max(2, Math.min(5, Math.ceil(arr.length/15)))
-      : Math.min(arr.length, arr.length>30?2:1);
-    const step = Math.max(1, Math.floor(arr.length/labelCount));
-    for(let i=0;i<labelCount&&i*step<arr.length;i++) toLabel.add(arr[i*step].i);
-  });
-
-  placements.forEach((p,i)=>{
-    const label = toLabel.has(i) ? p.productName : null;
-    const meta = {
-      name: p.productName || p.name || '',
-      dims: [p.L, p.W, p.H],
-      weight: p.weight || 0,
-      row: Math.round(p.y / Math.max(p.W,1)) + 1,
-      col: Math.round(p.x / Math.max(p.L,1)) + 1,
-      layer: Math.round(p.z / Math.max(p.H,1)) + 1
-    };
-    if(p.type==='stack' && p.stackMeta && p.stackMeta.perStack>1){
-      drawStackBox(p.x, p.y, p.z, p.L, p.W, p.H, p.color, label, p.stackMeta, meta);
-    } else {
-      drawBox(p.x, p.y, p.z, p.L, p.W, p.H, p.color, label, meta);
-    }
-  });
+  // Bottom-up coordinates ensure that playback never shows unsupported cargo.
+  const ordered=[...placements].sort((a,b)=>a.z-b.z||a.x-b.x||a.y-b.y);
+  const records=ordered.map((p,i)=>({x:p.x+p.L/2,y:p.z+p.H/2,z:p.y+p.W/2,L:p.L,H:p.H,W:p.W,color:p.color,
+    meta:{name:p.productName||p.name,dims:[p.L,p.W,p.H],weight:p.weight,index:i+1,layer:Math.round(p.z/p.H)+1,row:Math.round(p.y/p.W)+1,col:Math.round(p.x/p.L)+1}}));
+  SceneKit.cargo(boxesGroup,records);
+  const legend=document.getElementById('sceneLegend');if(legend){legend.replaceChildren();const seen=new Set();for(const p of placements){if(seen.has(p.productIdx))continue;seen.add(p.productIdx);const item=document.createElement('span'),dot=document.createElement('i');dot.style.background=p.color;item.appendChild(dot);const text=document.createElement('span');text.innerHTML=p.productName||p.name;item.appendChild(text);legend.appendChild(item);}}
 }
 
 function frameCamera(L,W,H){
-  const d = Math.max(L,W,H)*1.8;
-  camera.position.set(L*0.7+d, H*0.5+d*0.5, W*0.7+d);
-  controls.target.set(L/2, H/2, W/2);
-  controls.update();
+  if(!camera)return;SceneKit.frame(camera,controls,L,H,W,new THREE.Vector3(L/2,H/2,W/2));animate();
 }
 
 function drawCoG(container, cog){
@@ -2269,11 +2145,12 @@ function drawCoG(container, cog){
 }
 
 function render3DContainer(cu){
+  if(!renderer)return;
   clearScene();
   drawContainer(cu.container.L, cu.container.W, cu.container.H);
   drawPlacements(cu.placements||[]);
   const cog=computeCoG(cu.placements||[], cu.container);
-  if(cog) drawCoG(cu.container, cog);
+  // CoG stays in the numeric panel to keep the cargo view unobstructed.
   frameCamera(cu.container.L, cu.container.W, cu.container.H);
   initReplay(cu.container.L);   // 从里端往门端逐排回放（真实装柜顺序）
 }
@@ -2291,10 +2168,8 @@ function resetView(){
 }
 
 function exportPNG(){
-  renderer.render(scene,camera);
-  const url = renderer.domElement.toDataURL('image/png');
-  const a = document.createElement('a');
-  a.href = url; a.download = 'packing-plan.png'; a.click();
+  if(!renderer||!lastResult){alert('请先重新计算。 / Calculate first.');return;}highlightBox(null);renderer.render(scene,camera);
+  ExportViewer.open({title:'装载视图 / Loading view',image:renderer.domElement.toDataURL('image/png'),filename:'packing-plan.png'});
 }
 
 // =====================================================================
@@ -2327,10 +2202,10 @@ function applyPanelState(v){
   const isB = v.classList.contains('b');
   const leftHidden  = __panelState.left;
   const rightHidden = __panelState.right;
-  const L = (isB ? 396 : 372) * (leftHidden  ? 0 : 1);
-  const R = (isB ? 430 : 348) * (rightHidden ? 0 : 1);
+  const L = leftHidden ? '0px' : 'var(--left-width)';
+  const R = rightHidden ? '0px' : 'var(--right-width)';
   // 1) grid 轨道强制写入（内联优先级最高，覆盖任何旧缓存 CSS）
-  v.style.gridTemplateColumns = L + 'px 1fr ' + R + 'px';
+  v.style.gridTemplateColumns = L + ' minmax(0,1fr) ' + R;
   // 2) 面板 display + 全属性显隐强控（children 遍历，兼容性最稳）
   const kids = v.children;
   for (let i = 0; i < kids.length; i++) {
@@ -2419,22 +2294,11 @@ function initSectionCollapse(){
 // =====================================================================
 let lastViewMode = 'iso';
 function setView(mode){
-  let L,W,H;
-  if(lastResult && lastResult.mode==='known' && lastResult.containersUsed[selectedContainerIdx]){
-    const c = lastResult.containersUsed[selectedContainerIdx].container; L=c.L; W=c.W; H=c.H;
-  } else if(lastResult && lastResult.mode==='max' && lastResult.best){
-    const c = lastResult.best.container; L=c.L; W=c.W; H=c.H;
-  } else return;
-  lastViewMode = mode;
-  const cx=L/2, cy=H/2, cz=W/2, d=Math.max(L,W,H);
-  if(mode==='top')     camera.position.set(cx, cy+d*2.6, cz+0.1);
-  else if(mode==='front') camera.position.set(L+d*1.3, cy, cz);
-  else if(mode==='side')  camera.position.set(cx, cy, W+d*1.3);
-  else { frameCamera(L,W,H); }
-  controls.target.set(cx,cy,cz);
-  controls.update();
-  document.querySelectorAll('#vpViewsA .vp-btn').forEach(b=>b.classList.toggle('active', b.dataset.view===mode));
+  if(!currentSceneContainer||!camera)return;const {L,W,H}=currentSceneContainer;lastViewMode=mode;
+  SceneKit.frame(camera,controls,L,H,W,new THREE.Vector3(L/2,H/2,W/2),mode);animate();
+  document.querySelectorAll('#vpViewsA .vp-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===mode));
 }
+
 function resetView(){ setView('iso'); }
 
 // =====================================================================
@@ -2453,6 +2317,7 @@ function initPick(){
     const hits = raycaster.intersectObjects(boxesGroup.children, true);
     let found = null;
     for(const h of hits){
+      if(h.object.isInstancedMesh){found=SceneKit.picked(h);if(found)break;continue;}
       let o=h.object;
       while(o && o!==boxesGroup && !o.userData.pickable) o=o.parent;
       if(o && o.userData.pickable && o.visible){ found=o; break; }
@@ -2466,13 +2331,13 @@ function initPick(){
 }
 function highlightBox(mesh){
   if(hlEdge){ boxesGroup.remove(hlEdge); hlEdge.geometry.dispose(); hlEdge.material.dispose(); hlEdge=null; }
-  if(!mesh) return;
+  if(!mesh){animate();return;}
   const g = new THREE.EdgesGeometry(mesh.geometry);
   const m = new THREE.LineBasicMaterial({color:0xffb020, transparent:true, opacity:0.95});
   hlEdge = new THREE.LineSegments(g, m);
   hlEdge.position.copy(mesh.position);
   hlEdge.scale.copy(mesh.scale);
-  boxesGroup.add(hlEdge);
+  boxesGroup.add(hlEdge);animate();
 }
 function showTooltip(x,y,d){
   const tt = document.getElementById('tooltip');
@@ -2499,41 +2364,27 @@ function hideTooltip(){
 // x=0) outward toward the door (x=L), column by column along the length
 // =====================================================================
 let replay = { boxes:[], maxLen:100, current:0, timer:null };
-function initReplay(maxLen){
-  stopReplay();
-  replay.boxes = boxesGroup.children.filter(m=>m.userData && m.userData.pickable);
-  replay.maxLen = maxLen>0 ? maxLen : 100;
-  replay.current = 0;
-  const bar = document.getElementById('replayBar');
-  if(!bar) return;
-  bar.style.display = 'flex';
-  const sl = document.getElementById('rpSlider');
-  sl.min = 0; sl.max = Math.round(replay.maxLen); sl.value = 0;
-  document.getElementById('rpInfo').textContent = '0%';
-  document.getElementById('rpPlay').textContent = '▶';
-  applyReplay();
+function initReplay(){
+  stopReplay();replay.boxes=boxesGroup.userData.cargo?.userData.records||[];replay.maxLen=replay.boxes.length;replay.current=replay.maxLen;
+  const bar=document.getElementById('replayBar');if(bar)bar.style.display=replay.maxLen?'flex':'none';
+  const sl=document.getElementById('rpSlider');if(sl){sl.min=0;sl.max=replay.maxLen;sl.step=1;sl.value=replay.current;}
+  document.getElementById('rpPlay').textContent='▶';applyReplay();
 }
 function applyReplay(){
-  const th = replay.current;
-  // x = 箱子沿长度方向的起点；里端 x=0 → 门端 x=L。阈值内(已装到该深度)的箱子可见
-  replay.boxes.forEach(m=>{ m.visible = (m.userData.x !== undefined) ? m.userData.x <= th + 0.01 : true; });
-  const sl = document.getElementById('rpSlider');
-  if(sl){ sl.max = Math.round(replay.maxLen); sl.value = Math.min(sl.max, th); }
-  const pct = replay.maxLen>0 ? Math.round(th/replay.maxLen*100) : 0;
-  const info = document.getElementById('rpInfo');
-  if(info) info.textContent = pct+'%';
+  const n=Math.round(replay.current);SceneKit.showCount(boxesGroup,n);
+  const sl=document.getElementById('rpSlider');if(sl)sl.value=n;
+  const info=document.getElementById('rpInfo');if(info)info.textContent=n+' / '+replay.maxLen;
+  highlightBox(null);hideTooltip();animate();
 }
 function toggleReplay(){
-  if(!replay.boxes.length) return;
-  const play = document.getElementById('rpPlay');
-  if(replay.timer){ stopReplay(); if(play) play.textContent='▶'; return; }
-  if(play) play.textContent='⏸';
-  replay.timer = setInterval(()=>{
-    if(replay.current >= replay.maxLen){ stopReplay(); if(play) play.textContent='▶'; return; }
-    replay.current = Math.min(replay.maxLen, replay.current + replay.maxLen/20);
-    applyReplay();
-  }, 180);
+  if(!replay.boxes.length)return;const play=document.getElementById('rpPlay');
+  if(replay.timer){stopReplay();play.textContent='▶';return;}
+  if(replay.current>=replay.maxLen)replay.current=0;
+  play.textContent='⏸';applyReplay();
+  replay.timer=setInterval(()=>{replay.current=Math.min(replay.maxLen,replay.current+Math.max(1,Math.ceil(replay.maxLen/60)));applyReplay();
+    if(replay.current>=replay.maxLen){stopReplay();play.textContent='▶';}},80);
 }
+
 function replayStep(d){
   if(!replay.maxLen) return;
   const step = replay.maxLen/10;
@@ -2568,44 +2419,17 @@ function kpiRing(pctVal){
     <span class="ring-val">${Math.round(filled)}%</span>
   </div>`;
 }
-function renderKPI(cfg, targetId){
-  // cfg: { fillRate, totalPcs, totalCbm, totalWeight, maxWeight, totalPallets }
-  const el = document.getElementById(targetId || 'kpiA');
-  if(!el) return;
-  const wOver = cfg.maxWeight && cfg.totalWeight > cfg.maxWeight;
-  const wPct  = cfg.maxWeight ? Math.min(100, cfg.totalWeight/cfg.maxWeight*100) : 0;
-  const wDisp = cfg.totalWeight!=null ? fmtWt(cfg.totalWeight,1) : '—';
-  const wMax  = cfg.maxWeight ? fmtWt(cfg.maxWeight,0) : (LANG==='zh'?'未设限':'no limit');
-  el.innerHTML = `
-    <div class="kpi-card">
-      <div class="kpi-label">📈 ${LANG==='zh'?'容积利用率':'Fill Rate'}</div>
-      <div class="kpi-ring-wrap">${kpiRing((cfg.fillRate||0)*100)}
-        <div><div class="kpi-value">${pct(cfg.fillRate||0)}</div>
-        <div class="kpi-sub">${LANG==='zh'?'体积 / 内容积':'vol / cap'}</div></div>
-      </div>
-    </div>
-    <div class="kpi-card ${wOver?'warn':''}">
-      <div class="kpi-label">⚖️ ${LANG==='zh'?'装载毛重':'Gross Weight'}</div>
-      <div class="kpi-value">${wDisp}${cfg.maxWeight?` / ${wMax}`:''}</div>
-      <div class="kpi-bar"><div class="bar-fill ${wOver?'over':''}" style="width:${wPct}%"></div>
-        <div class="bar-mark" style="left:100%"></div></div>
-      <div class="kpi-legend"><span>${wOver?'⚠ 超限':'ok'}</span><span>${LANG==='zh'?'港口限重':'payload'}</span></div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">📦 ${LANG==='zh'?'装载总件数':'Total Boxes'}</div>
-      <div class="kpi-value">${fmt(cfg.totalPcs||0)}</div>
-      <div class="kpi-sub">${LANG==='zh'?'外箱合计':'cartons'}</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">📐 ${LANG==='zh'?'总 CBM':'Total CBM'}</div>
-      <div class="kpi-value">${cfg.totalCbm!=null?cfg.totalCbm.toFixed(2):'—'}</div>
-      <div class="kpi-sub">${LANG==='zh'?'立方米':'cubic meters'}</div>
-    </div>` + (cfg.totalPallets!=null ? `
-    <div class="kpi-card">
-      <div class="kpi-label">🪵 ${LANG==='zh'?'总托盘数':'Pallets'}</div>
-      <div class="kpi-value">${fmt(cfg.totalPallets)}</div>
-      <div class="kpi-sub">${LANG==='zh'?'托盘托数':'units'}</div>
-    </div>` : '');
+function renderKPI(cfg,targetId){
+  const el=document.getElementById(targetId||'kpiA');if(!el)return;
+  const zh=LANG==='zh',complete=cfg.weightComplete??(lastResult?.units?.every(u=>u.weight>0)??true);
+  const card=(label,value,sub)=>'<div class="kpi-card"><div class="kpi-label">'+label+'</div><div class="kpi-value">'+value+'</div><div class="kpi-sub">'+sub+'</div></div>';
+  const mass=complete?fmtWt(cfg.totalWeight,0):'≥ '+fmtWt(cfg.totalWeight,0);
+  const massNote=!complete?(zh?'重量不完整，未核定限重':'Incomplete weights'):(cfg.maxWeight?(zh?'限重 ':'Limit ')+fmtWt(cfg.maxWeight,0):(zh?'整批合计；逐柜核对限重':'Batch total; limits checked per container'));
+  el.innerHTML=card(zh?'容积利用率':'Volume fill',pct(cfg.fillRate||0),cfg.fillLabel||(zh?'货物体积 / 柜内容积':'cargo / interior'))+
+    card(zh?'装载毛重':'Gross weight',mass,massNote)+
+    card(cfg.pcsLabel||(zh?'装载单元数':'Loading units'),fmt(cfg.totalPcs||0),cfg.pcsUnit||(zh?'箱 / 叠 / 套装子箱':'cartons / nested stacks / kit cartons'))+
+    card(zh?'总体积':'Total volume',cfg.totalCbm?.toFixed(2)||'—','m³');
+  if(cfg.totalPallets!=null)el.innerHTML+=card(zh?'托盘总数':'Pallets',fmt(cfg.totalPallets),zh?'整托不叠放':'Single pallet tier');
 }
 
 // =====================================================================
@@ -2613,19 +2437,21 @@ function renderKPI(cfg, targetId){
 // =====================================================================
 function exportLoadingReport(){
   const zh = LANG==='zh';
-  if(!lastResult){ alert(zh?'请先点击"计算最优方案"':'Run "Optimize" first'); return; }
+  if(!lastResult){ alert(zh?'请先点击"计算装载方案"':'Run "Optimize" first'); return; }
   let cu=null, planTitle='';
   if(lastResult.mode==='known' && lastResult.containersUsed[selectedContainerIdx]){
     cu = lastResult.containersUsed[selectedContainerIdx];
     planTitle = (zh?'第 ':'#')+(selectedContainerIdx+1)+(zh?' 柜':'');
+  } else if(lastResult.mode==='ratio'){
+    cu=lastResult;planTitle=zh?'按比例装载':'Set load';
   } else if(lastResult.mode==='max' && lastResult.best){
     cu = lastResult.best;
-    planTitle = zh?'最大装载方案':'Max-Pack Plan';
+    planTitle = zh?'装载估算方案':'Estimated loading plan';
   }
   if(!cu){ alert(zh?'无装载数据':'No data'); return; }
   // 3D snapshot (preserveDrawingBuffer is on)
   let shot='';
-  try{ renderer.render(scene,camera); shot = renderer.domElement.toDataURL('image/png'); }catch(e){}
+  try{const saved=replay.current;SceneKit.showCount(boxesGroup,replay.maxLen);highlightBox(null);renderer.render(scene,camera);shot=renderer.domElement.toDataURL('image/png');SceneKit.showCount(boxesGroup,saved);animate();}catch(e){}
   const placements = cu.placements||[];
   const cog = computeCoG(placements, cu.container);
   const steps = cu.steps||[];
@@ -2634,26 +2460,26 @@ function exportLoadingReport(){
   const gross = placements.reduce((s,p)=>s+(p.weight||0),0);
   const vol = cu.container.L*cu.container.W*cu.container.H;
   const fill = vol>0 ? (placements.reduce((s,p)=>s+p.L*p.W*p.H,0))/vol : 0;
-  // legend by product
+  // Keep each loading unit separate: kit parts and partial nested stacks differ.
   const byProd={};
   placements.forEach(p=>{
-    const k=p.productIdx;
-    if(!byProd[k]) byProd[k]={name:p.productName||p.name||('SKU-'+k), color:p.color||'#888', n:0, L:p.L,W:p.W,H:p.H};
+    const k=p.unitIdx,u=lastResult.units.find(u=>u.unitIdx===k)||p;
+    if(!byProd[k]) byProd[k]={name:u.subName||p.name||p.productName||('SKU-'+k), color:p.color||'#888', n:0, L:u.L,W:u.W,H:u.H};
     byProd[k].n++;
   });
   const legendRows = Object.values(byProd).map(g=>`
     <tr><td><span class="sw" style="background:${g.color}"></span>${g.name}</td>
     <td>${fmtDims(g.L,g.W,g.H)}</td><td class="num">${g.n}</td></tr>`).join('');
   const stepRows = (steps.length?steps:[]).map(s=>`
-    <tr><td class="num">${s.step}</td><td>${s.instruction||''}</td>
-    <td>${s.orientation||''}</td><td class="num">${s.count||''}</td></tr>`).join('');
+    <tr><td class="num">${s.step}</td><td>${s.name} · ${zh?'底面高度':'Base height'} ${fmtLen(s.minZ)}</td>
+    <td>${fmtDims(...s.dims)}</td><td class="num">${s.count||''}</td></tr>`).join('');
   const cogHtml = cog ? `
     <table class="rt">
       <tr><th>CoG (X · Y · Z)</th><th>${zh?'长度偏移':'Length off'}</th><th>${zh?'左右偏重':'Side off'}</th><th>${zh?'状态':'Status'}</th></tr>
       <tr><td class="num">${fmtLen(cog.cog.x)}, ${fmtLen(cog.cog.y)}, ${fmtLen(cog.cog.z)}</td>
       <td class="num ${Math.abs(cog.offX)>PACK_CFG.warnLenPct?'bad':''}">${cog.offX.toFixed(1)}% (≤${PACK_CFG.warnLenPct}%)</td>
       <td class="num ${Math.abs(cog.offY)>PACK_CFG.warnSidePct?'bad':''}">${cog.offY.toFixed(1)}% (≤${PACK_CFG.warnSidePct}%)</td>
-      <td class="${cog.tipRisk?'bad':'good'}">${cog.tipRisk?'⚠ '+(zh?'偏重/倾覆风险':'Tipping Risk'):'✓ '+(zh?'重心安全':'Safe')}</td></tr>
+      <td class="${cog.tipRisk?'bad':'good'}">${cog.tipRisk?'⚠ '+(zh?'偏移超过设定阈值':'Offset above threshold'):'✓ '+(zh?'偏移在设定阈值内':'Within offset threshold')}</td></tr>
     </table>` : `<div class="note">—</div>`;
   const now=new Date();
   const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
@@ -2695,21 +2521,22 @@ function exportLoadingReport(){
   </div>
   <div class="meta">${zh?'生成日期':'Date'}: ${dateStr}<br>${zh?'单位':'Units'}: ${lenUnit().toUpperCase()} / ${wtUnit().toUpperCase()}<br>Smart Packing Optimizer</div>
 </div>
+<div class="note">${(lastResult.warnings||[]).join('<br>')}${(lastResult.unplaced||[]).map(u=>'<br>未装 / Unpacked: '+u.name+' × '+u.qty).join('')}</div>
 <h2>① ${zh?'整柜装载汇总':'Load Summary'}</h2>
 <div class="kpi-row">
-  <div class="kpi"><div class="k">${zh?'装载总件数':'Total Boxes'}</div><div class="v">${totalBoxes}</div></div>
+  <div class="kpi"><div class="k">${zh?'装载单元数（箱 / 叠）':'Loading units (cartons / stacks)'}</div><div class="v">${totalBoxes}</div></div>
   <div class="kpi"><div class="k">${zh?'容积利用率':'Fill Rate'}</div><div class="v">${(fill*100).toFixed(1)}%</div></div>
   <div class="kpi"><div class="k">${zh?'总体积':'Volume'}</div><div class="v">${cbm.toFixed(2)} CBM</div></div>
-  <div class="kpi"><div class="k">${zh?'总毛重':'Gross Weight'}</div><div class="v">${fmtWt(gross,1)}</div></div>
+  <div class="kpi"><div class="k">${cog?.hasWeight?(zh?'总毛重':'Gross Weight'):(zh?'已知重量小计':'Known-weight subtotal')}</div><div class="v">${cog?.hasWeight?'':'≥ '}${fmtWt(gross,3)}</div></div>
 </div>
 <h2>② ${zh?'3D 装载视角':'3D Loading View'}</h2>
 ${shot?`<img class="shot" src="${shot}">`:`<div class="note">—</div>`}
 <h2>③ ${zh?'重心分布':'Center of Gravity'}</h2>
 ${cogHtml}
-${cog&&cog.tipRisk?`<div class="warn-box">⚠ ${zh?'警告：重心偏移超出安全阈值（长度 &gt;10% 或左右 &gt;5%），运输存在偏重/倾覆风险，建议调整配重分布。':'Warning: CoG offset exceeds safety threshold (length >10% or side >5%). Rebalance recommended.'}</div>`:''}
-${cog&&!cog.hasWeight?`<div class="note">${zh?'注：未录入单箱重量，重心按几何中心计算。':'Note: no per-carton weights entered — geometric center used.'}</div>`:''}
+${cog&&cog.tipRisk?`<div class="warn-box">⚠ ${zh?'重心偏移超过设定阈值，建议检查配重分布；此阈值不是运输安全认证。':'Mass-centre offset exceeds the configured threshold. Review weight distribution; this is not a transport safety certification.'}</div>`:''}
+${cog&&!cog.hasWeight?`<div class="note">${zh?'重量不完整：显示货物体积中心，不能作为真实质量重心。':'Incomplete weights: volume centre shown, not the actual mass centre.'}</div>`:''}
 <h2>④ ${zh?'分步装柜清单（按施工先后排序）':'Loading Sequence (construction order)'}</h2>
-<div class="note">${zh?'施工顺序：从里端（封闭端）向柜门方向逐排推进；每一步内先底层后上层。工人按步骤号依次施工。':'Load from the interior (closed end) toward the door, row by row; within each step, load bottom-up.'}</div>
+<div class="note">${zh?'按底面高度从低到高显示摆放分组，同一高度由里端向门端排列。此为几何摆放顺序，现场仍需核对操作通道与绑扎。':'Groups are ordered bottom-up, then from the closed end toward the door. Check handling access and securing on site.'}</div>
 <table class="rt">
   <tr><th class="num" style="width:36px">#</th><th>${zh?'施工指导':'Instruction'}</th><th style="width:120px">${zh?'摆放方向':'Orientation'}</th><th class="num" style="width:56px">${zh?'数量':'Qty'}</th></tr>
   ${stepRows||`<tr><td colspan="4" class="note">—</td></tr>`}
@@ -2719,19 +2546,19 @@ ${cog&&!cog.hasWeight?`<div class="note">${zh?'注：未录入单箱重量，重
   <tr><th>${zh?'外箱':'Carton'}</th><th>${zh?'尺寸':'Dimensions'}</th><th class="num">${zh?'数量':'Qty'}</th></tr>
   ${legendRows}
 </table>
+<div class="note">${zh?'本单据为输入条件下的装载估算。未校验门口通过路径、叉车通道、货物抗压、绑扎、轴荷及运输动态，不能作为运输安全认证。':'Estimate under entered constraints; handling paths, strength, securing, axle loads and transport dynamics are not certified.'} · ${lastResult.audit?.version||'未校验 / Unverified'}</div>
 <div class="foot"><span>${zh?'本单据由智能装箱优化工具自动生成':'Auto-generated by Smart Packing Optimizer'}</span><span>${location.host}</span></div>
 <div class="no-print"><button onclick="window.print()" style="padding:10px 28px;font-size:14px;background:#2563eb;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:700">🖨 ${zh?'打印 / 保存 PDF':'Print / Save PDF'}</button></div>
 </body></html>`;
-  const w=window.open('','_blank');
-  if(!w){ alert(zh?'弹窗被浏览器拦截，请允许本站弹窗后重试':'Popup blocked — allow popups and retry'); return; }
-  w.document.write(html); w.document.close(); w.focus();
-  setTimeout(()=>{ try{ w.print(); }catch(e){} }, 800);
+  ExportViewer.open({title:zh?'装柜指导单':'Loading plan',html,filename:'loading-plan.html'});
 }
 
 // ---------- INIT ----------
 // Wait for Three.js (loaded asynchronously by lib-loader.js with multi-CDN
 // fallback). If THREE is already present (cached), start immediately.
 function bootApp() {
+  const viewA=document.getElementById('modeAView');
+  for(const event of ['input','change'])viewA.addEventListener(event,e=>{if(e.target.closest('.panel:not(.panel-right)'))invalidatePlanA();});
   refreshProducts();
   applyI18n();
   // 3D 初始化可能因引擎缺失而失败，隔离异常以免阻断后续 UI 初始化

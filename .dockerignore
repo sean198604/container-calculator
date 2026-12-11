@@ -8,3 +8,12 @@ npm-debug.log*
 *.log
 Dockerfile
 docker-compose.yml
+docker-compose.network.yml
+images
+release
+*.zip
+*.tar
+scripts/upgrade*.py
+scripts/refine.cjs
+scripts/finalize-code.cjs
+scripts/finish-ui.cjs

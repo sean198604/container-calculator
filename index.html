@@ -319,6 +319,7 @@
   #ratioBusy { display:none; font-size:12px; color:var(--primary); text-align:center; padding:7px;
                margin-top:6px; background:var(--primary-soft); border:1px solid #d2defa; border-radius:7px; }
 </style>
+<link rel="stylesheet" href="refinement.css?v=20261211B">
 </head>
 <body>
 <div class="shell">
@@ -369,6 +370,8 @@
             <div><label data-i18n="maxH">限高 (cm)</label><input type="number" id="maxHeight" placeholder="auto" onfocus="this.select()"></div>
             <div><label data-i18n="cbmRate">装载率目标 %</label><input type="number" id="targetRate" placeholder="可选 / optional" onfocus="this.select()"></div>
           </div>
+          <div style="margin-top:6px"><label>载重上限 (kg)</label><input type="number" id="payloadLimit" min="0" step="any" placeholder="按柜型 / default" onfocus="this.select()"></div>
+          <div class="hint">柜型数据为参考值；实际尺寸和载重请按实测及铭牌填写。 / Confirm actual dimensions and rated payload.</div>
           <div class="row-2" style="margin-top:6px">
             <div><label data-i18n="margin">装载余量/涨箱 %</label><input type="number" id="loadMargin" min="0" max="5" step="0.1" value="1.5" onfocus="this.select()" title="按比例缩减可用内尺寸；柜门立柱与角件固定 5cm 避让"></div>
             <div style="font-size:11px;color:#8b95a8;align-self:end" data-i18n="doorNote">柜门/角件固定 5cm 避让</div>
@@ -409,13 +412,13 @@
         </div>
       </div>
 
-      <button class="btn" onclick="runOptimize()" data-i18n="optimize">计算最优方案 / Optimize</button>
+      <button id="optimizeA" class="btn" onclick="runOptimize()" data-i18n="optimize">计算装载方案 / Optimize</button>
       <div id="ratioBusy"></div>
     </div>
 
     <!-- CENTER 3D -->
     <div id="viewport">
-      <canvas id="canvas"></canvas>
+      <canvas id="canvas"></canvas><div id="sceneLegend" aria-label="货物颜色图例 / Cargo legend"></div>
       <div class="viewport-hint" data-i18n="ready">拖动旋转 · 滚轮缩放 · 右键平移</div>
       <div class="vp-views" id="vpViewsA">
         <button class="vp-btn" data-view="iso" onclick="setView('iso')" data-i18n="viewIso">轴测</button>
@@ -429,9 +432,9 @@
       </div>
       <div class="replay-bar" id="replayBar" style="display:none">
         <button class="rp-btn" id="rpPlay" onclick="toggleReplay()" data-i18n-title="rpPlay" title="播放/暂停">▶</button>
-        <button class="rp-btn" onclick="replayStep(-1)" data-i18n-title="rpPrev" title="上一排">◀</button>
+        <button class="rp-btn" onclick="replayStep(-1)" data-i18n-title="rpPrev" title="上一步">◀</button>
         <input type="range" id="rpSlider" min="0" max="0" value="0" oninput="replayTo(+this.value)">
-        <button class="rp-btn" onclick="replayStep(1)" data-i18n-title="rpNext" title="下一排">▶</button>
+        <button class="rp-btn" onclick="replayStep(1)" data-i18n-title="rpNext" title="下一步">▶</button>
         <span class="rp-info" id="rpInfo">0/0</span>
         <button class="rp-close" onclick="hideReplay()" data-i18n-title="rpClose" title="收起">✕</button>
       </div>
@@ -497,8 +500,14 @@
             <div><label data-i18n="bOverhang">边缘溢出 Overhang (mm)</label><input type="number" id="bOverhang" min="0" max="20" step="1" value="0" onfocus="this.select()" title="允许纸箱托盘边缘溢出 0~20mm"></div>
             <div><label data-i18n="bMaxStack">最大堆码层数</label><input type="number" id="bCartonMaxStack" min="1" step="1" placeholder="∞" onfocus="this.select()" title="单箱抗压最大堆码层数"></div>
           </div>
+          <div class="row-2" style="margin-top:8px">
+            <div><label>空箱重量 / Carton tare (kg)</label><input id="bCartonTare" type="number" min="0" step="0.1" value="0.5"></div>
+            <div><label>空托重量 / Pallet tare (kg)</label><input id="bPalletTare" type="number" min="0" value="25"></div>
+          </div>
+          <label>托盘载货限重 / Pallet cargo limit (kg)</label><input id="bPalletMaxLoad" type="number" min="1" value="1000">
+          <p class="hint">上述为可编辑假设，请按实际包装与托盘额定值填写。整托不叠放。 / Edit assumptions to match your packaging and pallet rating. No pallet-on-pallet stacking.</p>
           <label class="check-row"><input type="checkbox" id="bAllowSide"> <span data-i18n="bAllowSide">允许侧放 (Side Loading)</span></label>
-          <label class="check-row"><input type="checkbox" id="bAllowInvert"> <span data-i18n="bAllowInvert">允许整体倒置 (Full Inversion)</span></label>
+          <input type="checkbox" id="bAllowInvert" hidden disabled>
           <div class="hint" data-i18n="bCartonHint">单箱毛重 = 单品净重 + 500g 箱重；超限组合自动剔除。边缘溢出与堆码层数影响打托排布与双层堆叠。</div>
         </div>
       </div>
@@ -587,9 +596,14 @@
   </div>
 </div>
 
-<script src="lib-loader.js?v=20260916D"></script>
-<script src="app.js?v=20260916D"></script>
-<script src="pallet-optimizer.js?v=20260916D"></script>
+<script src="lib-loader.js?v=20261211B"></script>
+<script src="geometry-core.js?v=20261211B"></script>
+<script src="result-audit.js?v=20261211B"></script>
+<script src="export-viewer.js?v=20261211B"></script>
+<script src="scene-kit.js?v=20261211B"></script>
+<script src="app.js?v=20261211B"></script>
+<script src="optimizer-service.js?v=20261211B"></script>
+<script src="pallet-optimizer.js?v=20261211B"></script>
 <div id="tooltip"></div>
 
 <!-- Batch import modal -->
@@ -613,8 +627,8 @@
 <!-- 项目版本号角标（右下角）：YYYYMMDD + 当天第 N 版字母，如 20260916A。
      数据源优先级：/api/version（后端按 git 实时算）→ version.json（Docker 镜像/静态托管）→ 下面的内嵌兜底值。
      内嵌值由 `npm run version:sync` 自动同步，直接用浏览器打开 HTML 也能显示。 -->
-<div class="ver-tag" id="verTag" data-version="20260916D" title="版本 20260916A">
-  <span class="ver-tag__v">20260916A</span><span class="ver-tag__hash"></span>
+<div class="ver-tag" id="verTag" data-version="20261211B" title="版本 20261211B">
+  <span class="ver-tag__v">20261211B</span><span class="ver-tag__hash"></span>
 </div>
 </body>
 </html>

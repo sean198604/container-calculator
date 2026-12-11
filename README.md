@@ -1,141 +1,146 @@
-<div align="center">
+# Container Calculator · 智能装箱计算器
 
-# 智能装箱计算器 · Container Load Calculator
+多种外箱混合装柜，以及「单品 → 外箱 → 托盘 → 集装箱」规划。支持中英文、尺寸单位切换、3D 查看、装载回放、PNG 与可打印的装柜指导单。
 
-**外贸装箱优化工具：多 SKU 集装箱配载 + 单品→外箱→托盘三级联动打托，3D 可视化与装柜动画回放。**
+**当前版本：20261211B / 2.0.1。** 基于 20260916D 核心包升级，保留 7002 端口、SEAN / EGO 品牌切换及静态部署。
 
-</div>
+## 二次复核（B 版）
 
-> 一键计算最优装柜 / 打托方案，拖拽旋转查看 3D 码放，逐步回放装柜顺序，导出 A4 装柜指导单。
+A 包的精度边界、导出合并和旧结果问题已修复；请使用 B 包。新增输出一致性检查、输入修改后结果失效、整批导入校验、实际载重输入与套装子箱重量。复核范围、可复现案例及尚未完成的真实订单验收见 [RECHECK_20261211B.md](RECHECK_20261211B.md)。
 
-<div align="center">
+## 本次变更
 
-[![Three.js](https://img.shields.io/badge/Three.js-000000?logo=three.js&logoColor=white)](https://threejs.org)
-[![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)](https://developer.mozilla.org/zh-CN/docs/Web/JavaScript)
-[![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)](https://www.docker.com)
-[![Node.js](https://img.shields.io/badge/Node.js-339933?logo=node.js&logoColor=white)](https://nodejs.org)
-
-</div>
-
-**关键词 / Keywords**：集装箱装箱计算 · 装箱优化 · 托盘打托 · 装柜动画 · 外贸装箱 ·
-container packing · palletizing · 3D loading visualization · cargo loading plan ·
-carton to pallet · shipping optimization
-
-## 🚀 快速部署
-
-### Docker（推荐）
-```bash
-docker compose up -d --build
-# 访问 http://localhost:7002
-```
-
-### 本地运行
-```bash
-npm install
-npm start
-# 访问 http://localhost:7002
-```
-
-## ✨ 核心功能
-
-### 🅰 模式 A · 多品混合装柜
-- **多 SKU 配载**：同时装入多种规格外箱，自动枚举朝向与排布，求解最优装箱组合（20GP / 40GP / 40HQ / 45HQ）。
-- **3D 可视化**：Three.js 实时渲染，支持轴测 / 顶视 / 正门 / 侧视切换，鼠标拖拽旋转、滚轮缩放、右键平移。
-- **装柜动画与回放**：按真实装柜顺序（由柜内向外、逐列推进）播放 / 拖动进度条逐步回放，直观演示装箱过程。
-- **重心校核**：自动计算重心偏移，提示偏重 / 倾覆风险，保证运输安全。
-- **SKU 图例与明细**：按外箱汇总数量、体积、毛重，生成可打印的装柜清单。
-- **🧩 按比例拼柜（Set Load / 套装装载）**：多款外箱锁定配比（如 外箱1 : 外箱2 = 1 : 2），
-  直接测算**单柜最多能装多少完整套**。摆放规则完全沿用原装柜算法，只在其外层做套数搜索。
-  默认**严格比例**（只装完整套，余位留空）；可勾选「允许剩余空间补装」，在不减少套数的前提下
-  用余位额外塞箱，超装部分单独列出。
-
-### 🅱 模式 B · 单品 → 外箱 → 托盘
-- **三级联动**：输入单品规格与目标 PCS，自动推导外箱尺寸与打托方案（列阵 / 交错 / 风车三种码垛图案，auto 自动择优）。
-- **载具适配**：内置 US / EU / UK / AU / JP 标准托盘与多类集装箱约束（限重、边缘溢出、最大堆码层数）。
-- **Top 10 候选方案**：按容积率、装箱数、重量均衡综合推荐，支持视角切换与 PNG 导出。
-
-### 通用能力
-- 📋 **Excel 批量导入**：从 Excel 复制单元格（Tab / 逗号 / 空格分隔）一键导入多行产品。
-- 📄 **A4 装柜单导出**：生成打印友好的 A4 装柜指导单（汇总 / 3D 截图 / 重心 / 分步清单 / 图例）。
-- 🌐 **公制 / 英制切换**：cm·kg 与 inch·lbs 即时换算，内核计算单位统一、显示随切换。
-- 🌏 **中英双语**：界面完整 i18n，一键切换中文 / English。
-
-## 🧰 技术栈
-
-- **前端**：原生 HTML / CSS / JavaScript，核心算法 `app.js`（模式 A）与 `pallet-optimizer.js`（模式 B）
-- **3D 渲染**：Three.js（本地 `vendor/`，含 OrbitControls），无外部依赖
-- **运行**：Node.js + Express 静态服务（端口 7002），或直接 `docker compose` 部署
-- **零后端逻辑**：纯前端计算，无数据库、无密钥、可离线运行
-
-## 📁 目录结构
-
-```
-├── server.js            # Express 静态服务器（端口 7002）
-├── app.js               # 模式 A 装箱算法 + 3D 渲染 + 装柜单导出
-├── pallet-optimizer.js  # 模式 B 托盘优化（单品→外箱→托盘）
-├── index.html           # 主页面
-├── lib-loader.js        # 本地依赖加载（Three.js 多 CDN 兜底）
-├── vendor/              # 本地 Three.js
-├── Dockerfile / docker-compose.yml
-└── package.json
-```
-
-## 🛠 使用流程
-
-1. 选择 **模式 A** 录入多品外箱，或 **模式 B** 录入单品 → 外箱 → 托盘参数。
-2. 点击计算，查看 3D 装载视图与 KPI（装载率、重心、箱数）。
-3. 模式 A 可拖动回放进度条观看装柜动画；模式 B 可切换外箱 / 托盘视角。
-4. 导出 A4 装柜指导单或 PNG 截图，用于现场作业与文档归档。
-
-## 📡 API / 脚本
-
-| 路径 | 说明 |
+| 范围 | 新行为 |
 | --- | --- |
-| `GET /` | 主应用页面 |
-| `GET /health` | 健康检查（返回 `{ status: "ok" }`） |
-| `GET /api/version` | 当前版本号（`20260916A` 形式）+ 对应 commit，页面右下角角标的数据源 |
+| 散箱限重 | 按实际摆放累计重量；超重订单拆柜，未装货物单独列出 |
+| SKU 属性 | 相同尺寸也保留各自重量、方向、数量和堆码限制，不再共用第一项属性 |
+| 几何检查 | 统一检查越界、重叠、方向、数量、完整底面支撑及跨 SKU 承托链层数 |
+| 单一货物 | 增加允许朝向的逐层网格方案，消除限制层数后的悬空余箱 |
+| 叠装 | 重量按单件填写；整叠累计质量，不足整叠的尾数单独计算尺寸、质量与件数 |
+| 配比 | 比较所有候选柜型；一套超重则返回 0；严格与补装方案都经过约束校验 |
+| 托盘 | 列阵、行间错位、四箱风车生成真实坐标；箱数与 3D 使用同一份摆放 |
+| 托盘重量 | 空箱重、空托重、托盘载货上限可编辑；整柜重量含空托；超重时减少整托数 |
+| 高度与占地 | 超高返回 0 层；溢出量计入整托占地；取消仅凭高度自动叠放整托 |
+| 计算交互 | A、B 使用独立 Worker，支持停止、60 秒超时、输入错误提示 |
+| 3D | 哑光分色货物、金属柜架、木质托盘、浅底阴影、自动取景；同 SKU 固定色 |
+| 渲染 | 实例化货物、共享几何体、释放资源、按需绘制，像素比上限 2 |
+| 回放与导出 | 默认完整显示；底部支撑优先回放；PNG 与装柜单页内预览、下载 / 打印 |
+| 部署 | Node 24、锁文件安装、非 root 容器、健康检查、依赖修复 |
 
-### 🏷 版本号规则
+详见 [CHANGELOG.md](CHANGELOG.md)、[ALGORITHM_SUMMARY.md](ALGORITHM_SUMMARY.md) 与 [TEST_REPORT.md](TEST_REPORT.md)。
 
-页面右下角常驻显示项目版本号，格式为 **`YYYYMMDD` + 字母**：字母代表该版本是**当天第几个提交**
-（1 → `A`，2 → `B` … 26 → `Z`，27 → `AA`）。例如 2026-09-16 当天第一版是 `20260916A`，第三版是 `20260916C`，
-与 git 提交记录一一对应（鼠标悬停可看对应 commit）。
+## 更新原服务器
 
-发版时执行一次 `npm run version:sync`：生成 `version.json`、同步页面内嵌值与静态资源 `?v=` 版本号（自动刷新缓存），
-随后与本次改动一起提交即可。
+先备份原应用目录和镜像。**在原部署目录中更新文件，保留 `.env`、反向代理配置和私有 `assets/logo.png`。** 无需清空服务器其他目录。
 
-## 🏗 算法要点
+### Docker 在线构建
 
-- 模式 A 对每种外箱枚举 6 朝向与行列层组合，最大化集装箱利用率并校验重心安全域。
-- 模式 A「按比例拼柜」不改动装柜算法本身：先按柜容（留 5% 余量）与载重估算套数上界，
-  再在 `[1, 上界]` 上**二分**——把 `比例 × k` 当作各款目标数量交给原算法试装，全部装下即可行；
-  二分后向上线性补探至多 3 次，补偿启发式算法可能出现的非单调。全程约 10~16 次试装，实测 < 0.6s。
-- 模式 B 在托盘平面内枚举列阵 / 交错 / 风车码垛，结合限重、溢出与堆码约束选出 Top 10 方案。
-- 全部计算在浏览器本地完成，输入即算，不上传任何数据。
-
-## 🛠 FAQ
-
-- **端口被占用？** 修改 `server.js` 中的 `PORT` 或环境变量 `PORT`。
-- **3D 不显示？** 确保 `vendor/three.min.js` 与 `vendor/OrbitControls.js` 存在；`lib-loader.js` 会自动兜底。
-- **单位如何切换？** 右上角切换公制 / 英制，显示层自动换算，计算内核始终使用 cm / kg。
-
-## English
-
-**Smart Container Load Calculator** — optimize mixed-SKU container packing and carton→pallet building (single-SKU stuffing) with interactive 3D visualization and step-by-step loading animation.
-
-- **Mode A**: multi-SKU container loading with 3D view (iso / top / front / side), loading-sequence replay, and center-of-gravity safety check.
-- **Set Load**: lock a fixed ratio across carton types (e.g. carton1 : carton2 = 1 : 2) and get the maximum number of **complete sets** per container. Placement rules are unchanged — a binary search over the set count is layered on top. Strict by default; an optional "fill leftover space" switch adds extra boxes without reducing the set count.
-- **Mode B**: cascade optimization from item → carton → pallet with column / interlock / pinwheel patterns, ISO-pallet and container constraints.
-- **Extras**: Excel paste import, printable A4 loading plan, metric / imperial toggle, and full Chinese / English i18n.
-
-**Quick start**
 ```bash
 docker compose up -d --build
-# or: npm install && npm start
+docker compose ps
+curl http://127.0.0.1:7002/health
+curl http://127.0.0.1:7002/api/version
 ```
 
-Pure front-end computation (Three.js + vanilla JS), no backend logic, no secrets — runs anywhere.
+健康接口应返回 `status: "ok"`，版本为 `20261211B`。原来转发至 7002 的 `c.seans.cc.cd` 规则可以沿用；部署后强制刷新页面。
 
-## License
+Compose 项目名固定为 `container-calculator`，容器名为 `container-calculator-7002`。如旧容器来自另一个 Compose 项目，先在**旧目录**使用原配置停止旧服务，避免同名冲突。
 
-MIT
+原部署依赖外部网络 `container-calculator_default`。如果反向代理通过这个既有网络访问容器，使用：
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.network.yml up -d --build
+```
+
+外部网络须已存在；按主机 IP + 7002 转发时通常无需覆盖文件。
+
+### 预构建镜像 / 离线部署
+
+服务器 ZIP 附带 `images/container-calculator-20261211B-linux-amd64.tar`：
+
+```bash
+docker load -i images/container-calculator-20261211B-linux-amd64.tar
+docker compose up -d --no-build
+```
+
+沿用外部网络时同样追加 `-f docker-compose.network.yml`。镜像为 **Linux x86-64 / amd64**；ARM64 请在线构建。GitHub 源码 ZIP 不含镜像。
+
+### Node.js 直接运行
+
+安装 Node.js 24 LTS（支持 Node 22 及以上）：
+
+```bash
+npm ci --omit=dev
+npm start
+```
+
+默认 `0.0.0.0:7002`，环境变量 `PORT` 可改端口；长期运行沿用自己的 systemd / PM2。
+
+### 纯静态部署
+
+将 `deploy/` **全部内容**上传到 HTTP / HTTPS 静态站点。包内包含所需 JS、CSS、Three.js 和 OrbitControls。不要双击 HTML 使用 `file://`，Worker 需要同源 HTTP 服务。
+
+静态部署默认 SEAN 品牌，无 `/health` 和 `/api/version`，页面回退读取 `version.json`。源码修改后运行 `npm run build:static`，新模块须一起上传，不能只覆盖 app.js。
+
+## 更新 GitHub
+
+将 **GitHub 源码 ZIP** 解压到现有仓库工作目录，检查差异再提交：
+
+```bash
+npm ci
+npm test
+npm run build:static
+git status --short
+git diff --stat
+git add app.js pallet-optimizer.js geometry-core.js result-audit.js optimizer-service.js optimizer-worker.js scene-kit.js export-viewer.js refinement.css index.html lib-loader.js
+git add README.md CHANGELOG.md ALGORITHM_SUMMARY.md TEST_REPORT.md RECHECK_20261211B.md package.json package-lock.json Dockerfile docker-compose.yml docker-compose.network.yml .dockerignore .gitignore lib scripts deploy vendor version.json
+git commit -m "Fix packing constraints and refresh 3D workspace"
+git push origin master
+```
+
+公开包已排除私有 `assets/logo.png`、镜像和 node_modules；`.gitignore` 也排除这些文件。提交前确认没有加入个人环境文件。分支名以实际仓库为准；本次交付未代为推送 GitHub。
+
+## 输入与结果
+
+- 模式 A 内部使用 cm / kg。标准箱重量是每箱重量；**叠装重量是每件重量**。数量 0 表示不装，留空表示不限。叠装尾数会生成独立装载单位。
+- 最大堆码层数包含该箱自身，限制它上方的承托链，包括其他 SKU。留空只表示没有输入抗压层数约束。
+- A 可在“载重上限”填写实柜额定值，留空沿用参考柜型，自定义柜型留空则未核定载重。A 默认扣除 1.5% 尺寸余量及长度方向 5 cm 门端避让。B 使用实际输入尺寸及溢出量，不自动套用散箱余量。
+- B 初始空箱 0.5 kg、空托 25 kg、托盘载货上限 1000 kg 都是**可编辑假设**，按实物修改；整托不叠放。
+- B 行间错位只错开同层相邻行，各层重复相同布局，保持支撑；不是工程认证的交叉咬合堆码。风车允许中心空隙。
+- A 利用率为货物体积 / 柜内容积；B 为整托包络 / 柜内容积，含托盘与包络内空隙，二者不可直接比较。
+- 缺少重量时，只核对已知部分质量，并显示体积中心；不冒充真实质量重心。偏移阈值仅用于配重提示。
+- 算法为启发式可行方案搜索，**不保证全局最优或数学意义的最大装载量**。未模拟变形、摩擦、抗压强度、绑扎、轴荷、门口通过路径、叉车通道与异形件；现场条件需要另外核对。
+- 每柜 / 每托上限 12000 模型单位，最多 40 类货物，已知数量最多计算 100 柜；超限会提示或列出未装项。
+
+3D 有 1.2% 视觉内缩和轻微倒角，方便看清箱边。**算法与报表使用原始实际尺寸**，视觉间隙不会增加装载数量。模式 B 只有一种货物，因此货物统一蓝色。
+
+## 测试与维护
+
+```bash
+npm test
+npm run test:set-load
+npm run test:audit
+npm audit --omit=dev
+npm run build:static
+```
+
+启动服务后打开 `/scripts/render-check.html`，点击 `Run 60 rebuilds` 复现 3D 资源测试。
+
+`version.json` 为发布版本真源，Git hash 为附加信息。下一次发布运行 `npm run version:sync`，再运行 `npm run build:static`；本次发布不必重新生成版本。
+
+| 文件 | 用途 |
+| --- | --- |
+| app.js | A 模式 UI、原排布候选、报告、回放 |
+| geometry-core.js | 约束校验与托盘二维排布 |
+| optimizer-service.js / optimizer-worker.js | A 流程与 A / B 计算线程 |
+| pallet-optimizer.js | B 算法、界面、场景 |
+| scene-kit.js | 材质、实例化、灯光、镜头与释放资源 |
+| export-viewer.js / refinement.css | 导出预览与响应式样式 |
+| server.js | HTTP、品牌、健康检查 |
+
+## 品牌与许可
+
+默认 `assets/logo.jpg`（SEAN）；服务器 `EGO_BRAND=true` 且存在 `assets/logo.png` 时动态切换 EGO，保持单一 index.html。服务器包保留用户提供的私有标志，GitHub 包排除。
+
+项目沿用原仓库声明的 MIT 许可。Three.js / OrbitControls 许可见 `vendor/LICENSE.three.txt`；品牌图片不因代码许可自动获得使用授权。
+

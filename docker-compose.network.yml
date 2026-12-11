@@ -1,0 +1,6 @@
+# Optional: preserve the original deployment's existing reverse-proxy network.
+# docker compose -f docker-compose.yml -f docker-compose.network.yml up -d --build
+networks:
+  default:
+    external: true
+    name: container-calculator_default

@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>3D renderer regression check</title>
+<style>body{font:14px system-ui;margin:24px;background:#f4f5f7;color:#203040}canvas{width:640px;height:400px;display:block}button{padding:12px 20px}pre{white-space:pre-wrap}</style>
+<h1>3D renderer regression check</h1><button id="run">Run 60 rebuilds</button><pre id="result">Ready</pre><canvas id="view"></canvas>
+<script src="../vendor/three.min.js"></script><script src="../vendor/OrbitControls.js"></script><script src="../scene-kit.js"></script>
+<script>
+document.getElementById('run').onclick=async()=>{
+ const out=document.getElementById('result');out.textContent='Running…';
+ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(36,1.6,.1,10000),renderer=new THREE.WebGLRenderer({canvas:document.getElementById('view'),antialias:true});renderer.setSize(640,400,false);SceneKit.setup(scene,renderer,300);
+ const controls=new THREE.OrbitControls(camera,renderer.domElement),group=new THREE.Group();scene.add(group);const rows=Array.from({length:1000},(_,i)=>({x:i%10*10,y:Math.floor(i/100)*10,z:Math.floor(i/10)%10*10,L:10,H:10,W:10,color:['#377bb5','#e49638','#2b9b8f'][i%3],meta:{index:i}}));
+ let first,last;try{
+  for(let i=0;i<60;i++){
+   SceneKit.clear(group);SceneKit.cargo(group,rows);SceneKit.frame(camera,controls,100,100,100,new THREE.Vector3(45,45,45));renderer.render(scene,camera);
+   const stats={geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs.length,calls:renderer.info.render.calls};
+   if(i===2)first=stats;last=stats;await new Promise(requestAnimationFrame);
+  }
+  if(last.geometries!==first.geometries||last.textures!==first.textures||last.programs!==first.programs)throw new Error('GPU resources increased');
+  SceneKit.showCount(group,7);if(group.userData.cargo.count!==7)throw new Error('Replay count mismatch');SceneKit.showCount(group,1000);renderer.render(scene,camera);
+  const hit=SceneKit.picked({object:group.userData.cargo,instanceId:321});if(hit.userData.index!==321)throw new Error('Pick metadata mismatch');
+  out.textContent='PASS: 60 × 1000-box rebuilds; resource counts stable.\nBaseline '+JSON.stringify(first)+'\nFinal '+JSON.stringify(last)+'\nPASS: instance picking and replay visibility';
+ }catch(e){out.textContent='FAIL: '+e.stack;}finally{controls.dispose();SceneKit.clear(group);renderer.dispose();}
+};
+</script>

@@ -1,0 +1,13 @@
+'use strict';
+const {createContext}=require('./audit-context.cjs'),vm=require('node:vm');
+const c=createContext(process.argv[2]);
+vm.runInContext("products=[{type:'standard',L:100.004,W:100,H:100,weight:1,qty:1,uprightOnly:true}];PACK_CFG.marginPct=0;PACK_CFG.doorClearCm=0;",c);
+c.updProductLen(0,'L','100.004');
+const units=c.expandUnits();console.log('Precision boundary:',JSON.stringify({entered:100.004,stored:units[0].L,packed:c.packContainer({L:100,W:100,H:100,maxWeight:100},units).placements.length}));
+vm.runInContext("products=[{type:'set',name:'Kit',setsQty:1,parts:[{name:'Seat',L:60,W:40,H:30,qtyPerSet:1,weight:2},{name:'Legs',L:20,W:20,H:10,qtyPerSet:2,weight:1}]}];",c);
+c.reportOutput=null;c.ExportViewer={open:o=>{c.reportOutput=o.html;}};
+c.testPlan=c.calculatePlan({mode:'known',units:c.expandUnits(),containers:[{L:200,W:100,H:100,maxWeight:100,name:'Test'}],config:{marginPct:0,doorClearCm:0}});
+vm.runInContext('lastResult=testPlan;selectedContainerIdx=0;',c);c.exportLoadingReport();
+console.log('Report SKU legend:',c.reportOutput.split('⑤')[1]?.split('</table>')[0].replace(/\s+/g,' '));
+const inp={itemL:150,itemW:100,itemH:80,itemWeightG:200,targetQty:24,wall:5,maxLoadKg:15,palletType:'EU',containerType:'40HQ',overhang:0,cartonMaxStack:Infinity,pattern:'auto',palletMaxLoadKg:100};
+const b=c.PalletOptimizer.compute(inp).candidates[0];console.log('Partial pallet:',JSON.stringify({layers:b.palletLoad.layers,perLayer:b.palletLoad.perLayer,actual:b.palletLoad.perPallet,multiplication:b.palletLoad.layers*b.palletLoad.perLayer}));

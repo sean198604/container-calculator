@@ -39,21 +39,14 @@
     'https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js'
   ];
 
-  function loadFirst(urls, test) {
-    return new Promise(function (resolve, reject) {
-      var i = 0;
-      (function next() {
-        if (i >= urls.length) { reject(new Error('all sources failed')); return; }
-        var url = urls[i++];
-        var s = document.createElement('script');
-        s.src = url;
-        s.onload = function () {
-          if (test()) resolve(url);
-          else { if (s.parentNode) s.parentNode.removeChild(s); next(); }
-        };
-        s.onerror = function () { next(); };
-        document.head.appendChild(s);
-      })();
+  function loadFirst(urls,test){
+    return new Promise((resolve,reject)=>{
+      let i=0;const next=()=>{
+        if(i>=urls.length){reject(new Error('all sources failed'));return;}
+        const url=urls[i++],s=document.createElement('script');let done=false;
+        const end=(ok)=>{if(done)return;done=true;clearTimeout(timer);s.onload=s.onerror=null;if(ok)resolve(url);else{s.remove();next();}};
+        const timer=setTimeout(()=>end(false),5000);s.src=url;s.onload=()=>end(test());s.onerror=()=>end(false);document.head.appendChild(s);
+      };next();
     });
   }
 
