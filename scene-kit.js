@@ -64,18 +64,41 @@ window.SceneKit=(function(){
     distance*=1.22;camera.near=Math.max(.01,distance/1000);camera.far=distance*25;
     camera.position.copy(center).addScaledVector(direction,distance);camera.updateProjectionMatrix();controls.target.copy(center);controls.minDistance=Math.min(L,H,W)*.2;controls.maxDistance=distance*5;controls.update();
   }
+  function sign(group,text,x,y,z,W){
+    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=72;
+    const ctx=canvas.getContext('2d');ctx.fillStyle='rgba(255,255,255,.95)';ctx.fillRect(0,0,512,72);
+    ctx.fillStyle='#35506b';ctx.font='600 25px "Microsoft YaHei", sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,36);
+    const texture=new THREE.CanvasTexture(canvas);texture.encoding=THREE.sRGBEncoding;
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,depthTest:false,toneMapped:false}));sprite.position.set(x,y,z);sprite.scale.set(W,W*72/512,1);sprite.renderOrder=10;group.add(sprite);
+  }
+  function setCutaway(group,on){if(group?.userData.cutawayWalls)group.userData.cutawayWalls.visible=!on;}
   function container(group,L,W,H){
     const t=Math.max(1.5,W*.012),steel='#b8c3d0';
     box(group,L/2,-t/2,W/2,L,t,W,'#c1c7cd',{roughness:.9});
     box(group,-t/2,H/2,W/2,t,H,W,'#d3dbe3',{roughness:.78});
-    // Far-side corrugation and low sill preserve a clear open viewing side.
-    box(group,L/2,H*.12,-t/2,L,H*.24,t,'#d3dbe3');
-    for(let x=t*3;x<L;x+=t*7)box(group,x,H*.12,0,t*.5,H*.22,t*.65,'#b9c5d1');
+    // The far side is a full wall. Only the near side and roof are cut away.
+    box(group,L/2,H/2,-t/2,L,H,t,'#d3dbe3');
+    for(let x=t*3;x<L;x+=t*7)box(group,x,H/2,0,t*.5,H*.96,t*.65,'#c0cbd5');
+    const walls=new THREE.Group();group.add(walls);group.userData.cutawayWalls=walls;
+    box(walls,L/2,H/2,W+t/2,L,H,t,'#d3dbe3');
+    for(let x=t*3;x<L;x+=t*7)box(walls,x,H/2,W+t,t*.5,H*.96,t*.65,'#c0cbd5');
+    box(walls,L/2,H+t/2,W/2,L,t,W,'#d3dbe3');walls.visible=false;
     for(const x of [0,L])for(const z of [0,W])box(group,x,H/2,z,t,H,t,steel,{metalness:.45,roughness:.35});
     for(const z of [0,W])box(group,L/2,H,z,L,t,t,steel,{metalness:.45,roughness:.35});
     for(const x of [0,L])box(group,x,H,W/2,t,t,W,steel,{metalness:.45,roughness:.35});
+    // Two doors are hinged on the SHORT end at x=L, opened outwards.
+    const doors=new THREE.Group();doors.userData={endDoors:true,planeX:L};group.add(doors);
+    for(const side of [1,-1]){
+      const leaf=new THREE.Group();leaf.position.set(L,0,side===1?0:W);leaf.rotation.y=side*1.85;doors.add(leaf);
+      box(leaf,0,H/2,side*W/4,t*.8,H-t,W/2-t,'#c2cdda',{metalness:.2,roughness:.55});
+      for(const f of [.12,.37])box(leaf,t*.65,H/2,side*W*f,t*.45,H*.9,t*.45,'#788b9e',{metalness:.65,roughness:.3});
+      for(const y of [H*.2,H*.8])box(leaf,t*.7,y,side*W/4,t*.5,t*1.1,W*.35,'#8c9dad');
+    }
+    sign(group,'柜内深处 / CLOSED END',0,H*1.12,W/2,W*.95);
+    sign(group,'端门 / END DOORS',L+W*.12,H*1.12,W/2,W*.85);
+    const arrow=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(L*.2,-t*.3,W*1.16),L*.6,0x4b839f,W*.12,W*.06);group.add(arrow);
     const ground=new THREE.Mesh(new THREE.PlaneGeometry(L*6,W*14),new THREE.ShadowMaterial({opacity:.12}));
     ground.rotation.x=-Math.PI/2;ground.position.set(L/2,-t*1.2,W/2);ground.receiveShadow=true;group.add(ground);
   }
-  return {setup,material,box,cargo,showCount,picked,frame,container,dispose,clear};
+  return {setup,material,box,cargo,showCount,picked,frame,container,setCutaway,dispose,clear};
 })();

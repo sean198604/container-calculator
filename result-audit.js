@@ -16,7 +16,9 @@
   must(near(plan.volume,sumVolume(ps)),'volume');
   must(near(plan.fillRate,sumVolume(ps)/G.volume(c)),'fill rate');
   const steps=plan.steps||[];must(steps.reduce((s,p)=>s+p.count,0)===ps.length,'step count');
-  for(const s of steps){const matching=ps.filter(p=>p.unitIdx===s.unitIdx&&near(p.z,s.minZ)&&[p.L,p.W,p.H].every((v,i)=>near(v,s.dims[i])));must(matching.length===s.count,'step geometry');}
+  let cursor=0;
+  for(const s of steps){must(s.start===cursor&&s.end===s.start+s.count,'step sequence range');const matching=ps.slice(s.start,s.end);must(matching.every(p=>p.unitIdx===s.unitIdx&&near(p.x,s.minX)&&near(p.z,s.minZ)&&[p.L,p.W,p.H].every((v,i)=>near(v,s.dims[i]))),'step geometry');cursor=s.end;}
+  must(cursor===ps.length&&LoadingSequence.valid(ps),'end-door loading sequence');
   return checked.counts;
  }
  function finishA(req,r){
@@ -37,7 +39,7 @@
    must(Number.isInteger(r.sets)&&r.sets>=0,'set count');
    units.forEach((u,i)=>must((r.counts[i]||0)>=r.sets*r.ratios[i],'complete sets'));
   }
-  r.audit={version:'20261211B',checkedAt:new Date().toISOString(),scope:'geometry, counts, orientations, support, entered payload',transportCertified:false};
+  r.audit={version:'20261212A',checkedAt:new Date().toISOString(),scope:'geometry, counts, orientations, support, entered payload',transportCertified:false};
   return r;
  }
  function finishB(inp,r){
@@ -62,7 +64,7 @@
    must(near(ct.totalWeight,ct.totalPallets*pl.palletWeight)&&ct.totalWeight<=C.maxPayload+1e-7,'container mass');
    must(near(ct.fill,ct.totalPallets*(p.L+2*inp.overhang)*(p.W+2*inp.overhang)*pl.palletHeight/(C.interior.l*C.interior.w*C.interior.h)),'pallet envelope fill');
   }
-  r.audit={version:'20261211B',checkedAt:new Date().toISOString(),scope:'item/carton/pallet/container consistency',transportCertified:false};
+  r.audit={version:'20261212A',checkedAt:new Date().toISOString(),scope:'item/carton/pallet/container consistency',transportCertified:false};
   return r;
  }
  root.ResultAudit={finishA,finishB};

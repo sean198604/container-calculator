@@ -1,6 +1,6 @@
 {
   "name": "container-calculator",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "外贸智能装柜计算器",
   "main": "server.js",
   "scripts": {
@@ -8,9 +8,10 @@
     "dev": "node server.js",
     "version:sync": "node scripts/gen-version.js",
     "test:set-load": "node scripts/test-set-load.js",
-    "test": "node scripts/test-set-load.js && node scripts/test-worker.cjs && node scripts/test-server.cjs && npm run test:audit",
+    "test": "node scripts/test-set-load.js && node scripts/test-worker.cjs && node scripts/test-server.cjs && npm run test:audit && npm run test:end-door",
     "build:static": "node scripts/build-static.cjs",
-    "test:audit": "node scripts/test-audit.cjs && node scripts/test-stale.cjs"
+    "test:audit": "node scripts/test-audit.cjs && node scripts/test-stale.cjs",
+    "test:end-door": "node scripts/test-end-door.cjs"
   },
   "dependencies": {
     "express": "^4.18.2"

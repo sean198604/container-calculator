@@ -531,7 +531,7 @@
     const inp = readInput();validateInputB(inp);
     button.textContent='停止计算 / Stop';
     const res=await new Promise((resolve,reject)=>{
-      const w=new Worker('optimizer-worker.js?v=20261211B');workerB=w;
+      const w=new Worker('optimizer-worker.js?v=20261212A');workerB=w;
       const finish=()=>{clearTimeout(timer);w.terminate();workerB=null;};
       const timer=setTimeout(()=>{finish();reject(new Error('计算超时 / Calculation timed out'));},60000);
       w.cancel=()=>{finish();reject(new Error('已停止 / Stopped'));};

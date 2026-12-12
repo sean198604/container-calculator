@@ -27,6 +27,11 @@ function packContainer(container, input) {
   return {...best,steps:generateSteps(best.placements)};
 }
 
+function finalizePackingPlan(req,result){
+  const plans=result.mode==='known'?result.containersUsed:result.mode==='max'?result.byContainer:[result];
+  for(const p of plans){p.placements=LoadingSequence.order(p.placements);p.steps=LoadingSequence.steps(p.placements);p.loadingDirection='closed-end-to-end-door';}
+  return ResultAudit.finishA(req,result);
+}
 function calculatePlan(req,progress=()=>{}) {
   Object.assign(PACK_CFG,{marginPct:1.5,doorClearCm:5,warnLenPct:10,warnSidePct:5},req.config||{});
   req={...req,config:{...PACK_CFG}};
@@ -64,7 +69,7 @@ function calculatePlan(req,progress=()=>{}) {
       const f=fillRatioFit(chosen.container,units,ratios,chosen.sets);
       chosen={...chosen,...f,strictBoxes:chosen.placements.length,strict:false};
     }
-    return ResultAudit.finishA(req,{...chosen,calls,warnings});
+    return finalizePackingPlan(req,{...chosen,calls,warnings});
   }
   if(req.mode==='known') {
     const targets=units.map(u=>({...u,isUnlimited:u.qty==null,remaining:u.qty}));
@@ -86,12 +91,12 @@ function calculatePlan(req,progress=()=>{}) {
     const unplaced=targets.filter(u=>!u.isUnlimited&&u.remaining>0).map(u=>({name:u.subName,qty:u.remaining,unitIdx:u.unitIdx}));
     if(unplaced.length)warnings.push('存在未装货物，可能超出尺寸、载重、堆码或 100 柜计算上限，请查看未装清单。 / Some cargo remains unpacked.');
     const cap=containersUsed.reduce((s,c)=>s+PackingGeometry.volume(c.container),0);
-    return ResultAudit.finishA(req,{mode:'known',units:targets,containersUsed,containersNeeded:containersUsed.length,totalCounts,avgFillRate:cap?containersUsed.reduce((s,c)=>s+c.volume,0)/cap:0,unplaced,warnings});
+    return finalizePackingPlan(req,{mode:'known',units:targets,containersUsed,containersNeeded:containersUsed.length,totalCounts,avgFillRate:cap?containersUsed.reduce((s,c)=>s+c.volume,0)/cap:0,unplaced,warnings});
   }
   const byContainer=candidates.map(c=>{
     const plan=wrap(c,packContainer(c,units));
     plan.perUnit=units.map(u=>({unit:u,count:packContainer(c,[u]).placements.length}));
     progress(c.name);return plan;
   }).sort((a,b)=>b.scoring.score-a.scoring.score);
-  return ResultAudit.finishA(req,{mode:'max',units,byContainer,best:byContainer[0],warnings});
+  return finalizePackingPlan(req,{mode:'max',units,byContainer,best:byContainer[0],warnings});
 }

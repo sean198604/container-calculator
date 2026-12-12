@@ -8,8 +8,8 @@ async function checkBrand(ego){
   await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('server startup timeout')),10000);proc.stdout.on('data',b=>{if(String(b).includes('running')){clearTimeout(timer);resolve();}});proc.on('error',reject);proc.on('exit',code=>{clearTimeout(timer);reject(new Error('server exited '+code));});});
   const origin='http://127.0.0.1:'+port,r=await fetch(origin),html=await r.text();assert.equal(r.status,200);assert.match(r.headers.get('cache-control'),/no-store/);
   const expectedLogo=ego&&fs.existsSync(path.join(root,'assets/logo.png'))?'assets/logo.png':'assets/logo.jpg';assert.ok(html.includes(expectedLogo));
-  for(const file of ['geometry-core.js','optimizer-service.js','optimizer-worker.js','scene-kit.js','refinement.css','vendor/three.min.js','vendor/OrbitControls.js']){const r=await fetch(origin+'/'+file);assert.equal(r.status,200,file);assert.ok((await r.text()).length>100);}
-  assert.equal((await (await fetch(origin+'/health')).json()).status,'ok');assert.equal((await (await fetch(origin+'/api/version')).json()).version,'20261211B');
+  for(const file of ['geometry-core.js','loading-sequence.js','result-audit.js','optimizer-service.js','optimizer-worker.js','scene-kit.js','refinement.css','vendor/three.min.js','vendor/OrbitControls.js']){const r=await fetch(origin+'/'+file);assert.equal(r.status,200,file);assert.ok((await r.text()).length>100);}
+  assert.equal((await (await fetch(origin+'/health')).json()).status,'ok');assert.equal((await (await fetch(origin+'/api/version')).json()).version,'20261212A');
   assert.equal((await fetch(origin+'/.env')).status,404);
   console.log('PASS HTTP assets, health, version, brand',ego?'EGO/fallback':'SEAN');
  }finally{proc.kill();}

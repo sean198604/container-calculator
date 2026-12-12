@@ -319,7 +319,7 @@
   #ratioBusy { display:none; font-size:12px; color:var(--primary); text-align:center; padding:7px;
                margin-top:6px; background:var(--primary-soft); border:1px solid #d2defa; border-radius:7px; }
 </style>
-<link rel="stylesheet" href="refinement.css?v=20261211B">
+<link rel="stylesheet" href="refinement.css?v=20261212A">
 </head>
 <body>
 <div class="shell">
@@ -419,14 +419,16 @@
     <!-- CENTER 3D -->
     <div id="viewport">
       <canvas id="canvas"></canvas><div id="sceneLegend" aria-label="货物颜色图例 / Cargo legend"></div>
+      <div id="endDoorNote">端门装卸：柜内深处 → 门口。侧壁、顶板仅作剖视隐藏。</div>
       <div class="viewport-hint" data-i18n="ready">拖动旋转 · 滚轮缩放 · 右键平移</div>
       <div class="vp-views" id="vpViewsA">
         <button class="vp-btn" data-view="iso" onclick="setView('iso')" data-i18n="viewIso">轴测</button>
         <button class="vp-btn" data-view="top" onclick="setView('top')" data-i18n="viewTop">顶视</button>
-        <button class="vp-btn" data-view="front" onclick="setView('front')" data-i18n="viewFront">正门</button>
+        <button class="vp-btn" data-view="front" onclick="setView('front')">端门 / Doors</button>
         <button class="vp-btn" data-view="side" onclick="setView('side')" data-i18n="viewSide">侧视</button>
       </div>
       <div class="vp-toolbar">
+        <button class="vp-btn" id="cutawayToggle" onclick="toggleContainerCutaway()" aria-pressed="false">查看外观</button>
         <button class="vp-btn" onclick="resetView()" data-i18n="resetView">复位视角</button>
         <button class="vp-btn" onclick="exportPNG()" data-i18n="pngExport">📷 PNG</button>
       </div>
@@ -596,14 +598,15 @@
   </div>
 </div>
 
-<script src="lib-loader.js?v=20261211B"></script>
-<script src="geometry-core.js?v=20261211B"></script>
-<script src="result-audit.js?v=20261211B"></script>
-<script src="export-viewer.js?v=20261211B"></script>
-<script src="scene-kit.js?v=20261211B"></script>
-<script src="app.js?v=20261211B"></script>
-<script src="optimizer-service.js?v=20261211B"></script>
-<script src="pallet-optimizer.js?v=20261211B"></script>
+<script src="lib-loader.js?v=20261212A"></script>
+<script src="geometry-core.js?v=20261212A"></script>
+<script src="loading-sequence.js?v=20261212A"></script>
+<script src="result-audit.js?v=20261212A"></script>
+<script src="export-viewer.js?v=20261212A"></script>
+<script src="scene-kit.js?v=20261212A"></script>
+<script src="app.js?v=20261212A"></script>
+<script src="optimizer-service.js?v=20261212A"></script>
+<script src="pallet-optimizer.js?v=20261212A"></script>
 <div id="tooltip"></div>
 
 <!-- Batch import modal -->
@@ -627,8 +630,8 @@
 <!-- 项目版本号角标（右下角）：YYYYMMDD + 当天第 N 版字母，如 20260916A。
      数据源优先级：/api/version（后端按 git 实时算）→ version.json（Docker 镜像/静态托管）→ 下面的内嵌兜底值。
      内嵌值由 `npm run version:sync` 自动同步，直接用浏览器打开 HTML 也能显示。 -->
-<div class="ver-tag" id="verTag" data-version="20261211B" title="版本 20261211B">
-  <span class="ver-tag__v">20261211B</span><span class="ver-tag__hash"></span>
+<div class="ver-tag" id="verTag" data-version="20261212A" title="版本 20261212A">
+  <span class="ver-tag__v">20261212A</span><span class="ver-tag__hash"></span>
 </div>
 </body>
 </html>

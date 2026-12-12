@@ -9,12 +9,14 @@ document.getElementById('run').onclick=async()=>{
  const controls=new THREE.OrbitControls(camera,renderer.domElement),group=new THREE.Group();scene.add(group);const rows=Array.from({length:1000},(_,i)=>({x:i%10*10,y:Math.floor(i/100)*10,z:Math.floor(i/10)%10*10,L:10,H:10,W:10,color:['#377bb5','#e49638','#2b9b8f'][i%3],meta:{index:i}}));
  let first,last;try{
   for(let i=0;i<60;i++){
-   SceneKit.clear(group);SceneKit.cargo(group,rows);SceneKit.frame(camera,controls,100,100,100,new THREE.Vector3(45,45,45));renderer.render(scene,camera);
+   SceneKit.clear(group);SceneKit.container(group,100,100,100);SceneKit.cargo(group,rows);SceneKit.frame(camera,controls,160,125,140,new THREE.Vector3(68,54,50));renderer.render(scene,camera);
    const stats={geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,programs:renderer.info.programs.length,calls:renderer.info.render.calls};
    if(i===2)first=stats;last=stats;await new Promise(requestAnimationFrame);
   }
   if(last.geometries!==first.geometries||last.textures!==first.textures||last.programs!==first.programs)throw new Error('GPU resources increased');
   SceneKit.showCount(group,7);if(group.userData.cargo.count!==7)throw new Error('Replay count mismatch');SceneKit.showCount(group,1000);renderer.render(scene,camera);
+  SceneKit.setCutaway(group,false);if(!group.userData.cutawayWalls.visible)throw new Error('Exterior walls missing');SceneKit.setCutaway(group,true);if(group.userData.cutawayWalls.visible)throw new Error('Cutaway toggle failed');
+  if(!group.children.some(o=>o.userData.endDoors&&o.userData.planeX===100&&o.children.length===2))throw new Error('Short-end double doors missing');
   const hit=SceneKit.picked({object:group.userData.cargo,instanceId:321});if(hit.userData.index!==321)throw new Error('Pick metadata mismatch');
   out.textContent='PASS: 60 × 1000-box rebuilds; resource counts stable.\nBaseline '+JSON.stringify(first)+'\nFinal '+JSON.stringify(last)+'\nPASS: instance picking and replay visibility';
  }catch(e){out.textContent='FAIL: '+e.stack;}finally{controls.dispose();SceneKit.clear(group);renderer.dispose();}

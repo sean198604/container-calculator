@@ -147,6 +147,7 @@ function applyI18n(){
   document.getElementById('langLabel').textContent = LANG==='zh'?'English':'中文';
   document.documentElement.lang = LANG==='zh'?'zh-CN':'en';
   updateUnitLabels();
+  updateContainerViewUI();
   if (typeof refreshProducts==='function') refreshProducts();
   // 重新渲染依赖 LANG 的动态面板，使切换即时生效
   if (lastResult){
@@ -1293,14 +1294,8 @@ function legacyPackContainer(container, units){
 // Groups placements by SKU (same SKU = one step), ordered by loading sequence.
 // Format: "底层起装 [产品名] [列]×[排]×[层] (N箱)"
 function generateSteps(placements){
-  const groups=[],byKey=new Map();let current=null;
-  for(const p of [...placements].sort((a,b)=>a.z-b.z||a.x-b.x||a.y-b.y)){
-    const key=[p.z,p.unitIdx,p.L,p.W,p.H].join(':');
-    current=byKey.get(key);
-    if(!current){current={key,step:groups.length+1,name:p.name||p.productName,unitIdx:p.unitIdx,count:0,nx:1,ny:1,nz:1,minX:p.x,maxX:p.x+p.L,minZ:p.z,maxZ:p.z+p.H,dims:[p.L,p.W,p.H],color:p.color};groups.push(current);byKey.set(key,current);}
-    current.count++;current.minX=Math.min(current.minX,p.x);current.maxX=Math.max(current.maxX,p.x+p.L);
-  }
-  return groups;
+  // Candidate scoring only. Final results get dependency-checked end-door order.
+  return LoadingSequence.steps([...placements].sort((a,b)=>a.x-b.x||a.z-b.z||a.y-b.y));
 }
 
 // ─── Scoring function ────────────────────────────────────────────────────────
@@ -1490,7 +1485,7 @@ async function runOptimize(){
     setPackingBusy(true);
     const result=await new Promise((resolve,reject)=>{
       if(typeof Worker==='undefined'||location.protocol==='file:') {reject(new Error('请通过 HTTP 服务打开项目，以启用独立计算线程。 / Open via the included HTTP server.'));return;}
-      const worker=new Worker('optimizer-worker.js?v=20261211B');activePackingWorker=worker;
+      const worker=new Worker('optimizer-worker.js?v=20261212A');activePackingWorker=worker;
       const timer=setTimeout(()=>{worker.terminate();reject(new Error('计算超过 60 秒，已停止。请减少货物种类或拆分任务。 / Calculation timed out.'));},60000);
       worker.cancel=()=>{clearTimeout(timer);worker.terminate();reject(new Error('已停止 / Stopped'));};
       worker.onmessage=e=>{if(e.data.progress){showRatioBusy(true,'计算中 / Computing · '+e.data.progress);return;}
@@ -1823,19 +1818,15 @@ function renderCoGBox(cog){
 function renderSteps(steps){
   if(!steps||!steps.length) return '';
   const zh = LANG==='zh';
-  const U = lenUnit();
-  let html = `<div class="result-box"><h4>📋 ${zh?'装柜步骤':'Loading Steps'}</h4>
+  let html = `<div class="result-box"><h4>📋 ${zh?'端门装柜步骤':'End-door Loading Steps'}</h4>
     <div class="steps-list">`;
   steps.forEach(s=>{
-    const layerLabel = s.minZ<1 ? t('stepFromBottom')
-      : (zh?`从高${Math.round(toDispLen(s.minZ))}${U}起`:`from ${Math.round(toDispLen(s.minZ))}${U} up`);
     const instr = zh
-      ? `${layerLabel}${t('wordLoad')} ${s.name} ${s.count}${t('wordBox')}`
-      : `${layerLabel} ${t('wordLoad')} ${s.name}: ${s.count} ${t('wordBox')}s`;
-    const hPart = s.nz>1 ? (zh?`（高${Math.round(toDispLen(s.minZ))}-${Math.round(toDispLen(s.maxZ))}${U}）`:` (h ${Math.round(toDispLen(s.minZ))}-${Math.round(toDispLen(s.maxZ))}${U})`) : '';
+      ? `${t('wordLoad')} ${escapeHTML(s.name)} ${s.count}${t('wordBox')}`
+      : `${t('wordLoad')} ${escapeHTML(s.name)}: ${s.count} ${t('wordBox')}s`;
     const detail = zh
-      ? `X:${Math.round(toDispLen(s.minX))}-${Math.round(toDispLen(s.maxX))}${U}${hPart}，${t('wordOrient')} ${fmtDims(s.dims[0],s.dims[1],s.dims[2])}`
-      : `X:${Math.round(toDispLen(s.minX))}-${Math.round(toDispLen(s.maxX))}${U}${hPart}, ${t('wordOrient')} ${fmtDims(s.dims[0],s.dims[1],s.dims[2])}`;
+      ? `距封闭端 ${fmtLen(s.minX)} · 底面高度 ${fmtLen(s.minZ)} · ${t('wordOrient')} ${fmtDims(s.dims[0],s.dims[1],s.dims[2])}`
+      : `From closed end ${fmtLen(s.minX)} · Base height ${fmtLen(s.minZ)} · ${t('wordOrient')} ${fmtDims(s.dims[0],s.dims[1],s.dims[2])}`;
     html += `<div class="step-item">
       <span class="step-num">${s.step}</span>
       <div class="step-body">
@@ -2032,6 +2023,14 @@ function clearScene(){
   scene.children.filter(c=>c.userData?.tempHelper).forEach(SceneKit.dispose);animate();
 }
 let currentSceneContainer=null;
+let containerCutaway=true;
+function updateContainerViewUI(){
+  const button=document.getElementById('cutawayToggle');if(button){button.textContent=containerCutaway?(LANG==='zh'?'查看外观':'Show exterior'):(LANG==='zh'?'查看剖视':'Show cutaway');button.setAttribute('aria-pressed',String(!containerCutaway));}
+  const note=document.getElementById('endDoorNote');if(note)note.textContent=LANG==='zh'
+    ? (containerCutaway?'端门装卸：柜内深处 → 门口。侧壁、顶板仅作剖视隐藏。':'端门装卸：柜内深处 → 门口。当前为完整外观，可切换剖视查看货物。')
+    : (containerCutaway?'End-door loading: closed end → doors. Side wall and roof are hidden only for the cutaway.':'End-door loading: closed end → doors. Exterior view; switch to cutaway to see cargo.');
+}
+function toggleContainerCutaway(){containerCutaway=!containerCutaway;SceneKit.setCutaway(containerMesh,containerCutaway);updateContainerViewUI();animate();}
 
 function makeLabelSprite(text, bg){
   const canvas = document.createElement('canvas');
@@ -2049,7 +2048,7 @@ function makeLabelSprite(text, bg){
 
 function drawContainer(L,W,H){
   if(!scene)return;
-  currentSceneContainer={L,W,H};containerMesh=new THREE.Group();SceneKit.container(containerMesh,L,W,H);scene.add(containerMesh);
+  currentSceneContainer={L,W,H};containerMesh=new THREE.Group();SceneKit.container(containerMesh,L,W,H);SceneKit.setCutaway(containerMesh,containerCutaway);scene.add(containerMesh);updateContainerViewUI();
 }
 
 function drawBox(x,y,z,L,W,H,color,label,meta){
@@ -2102,16 +2101,16 @@ function drawStackBox(x,y,z,L,W,H,color,label,stackMeta,meta){
 }
 
 function drawPlacements(placements){
-  // Bottom-up coordinates ensure that playback never shows unsupported cargo.
-  const ordered=[...placements].sort((a,b)=>a.z-b.z||a.x-b.x||a.y-b.y);
+  // Preserve the exact verified end-door sequence used by the loading report.
+  const ordered=placements;
   const records=ordered.map((p,i)=>({x:p.x+p.L/2,y:p.z+p.H/2,z:p.y+p.W/2,L:p.L,H:p.H,W:p.W,color:p.color,
     meta:{name:p.productName||p.name,dims:[p.L,p.W,p.H],weight:p.weight,index:i+1,layer:Math.round(p.z/p.H)+1,row:Math.round(p.y/p.W)+1,col:Math.round(p.x/p.L)+1}}));
   SceneKit.cargo(boxesGroup,records);
   const legend=document.getElementById('sceneLegend');if(legend){legend.replaceChildren();const seen=new Set();for(const p of placements){if(seen.has(p.productIdx))continue;seen.add(p.productIdx);const item=document.createElement('span'),dot=document.createElement('i');dot.style.background=p.color;item.appendChild(dot);const text=document.createElement('span');text.innerHTML=p.productName||p.name;item.appendChild(text);legend.appendChild(item);}}
 }
 
-function frameCamera(L,W,H){
-  if(!camera)return;SceneKit.frame(camera,controls,L,H,W,new THREE.Vector3(L/2,H/2,W/2));animate();
+function frameCamera(L,W,H,mode='iso'){
+  if(!camera)return;SceneKit.frame(camera,controls,L+W*.6,H*1.25,W*1.4,new THREE.Vector3(L/2+W*.18,H*.54,W/2),mode);animate();
 }
 
 function drawCoG(container, cog){
@@ -2295,7 +2294,7 @@ function initSectionCollapse(){
 let lastViewMode = 'iso';
 function setView(mode){
   if(!currentSceneContainer||!camera)return;const {L,W,H}=currentSceneContainer;lastViewMode=mode;
-  SceneKit.frame(camera,controls,L,H,W,new THREE.Vector3(L/2,H/2,W/2),mode);animate();
+  frameCamera(L,W,H,mode);
   document.querySelectorAll('#vpViewsA .vp-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===mode));
 }
 
@@ -2451,7 +2450,9 @@ function exportLoadingReport(){
   if(!cu){ alert(zh?'无装载数据':'No data'); return; }
   // 3D snapshot (preserveDrawingBuffer is on)
   let shot='';
-  try{const saved=replay.current;SceneKit.showCount(boxesGroup,replay.maxLen);highlightBox(null);renderer.render(scene,camera);shot=renderer.domElement.toDataURL('image/png');SceneKit.showCount(boxesGroup,saved);animate();}catch(e){}
+  const savedReplay=replay.current;
+  try{SceneKit.showCount(boxesGroup,replay.maxLen);SceneKit.setCutaway(containerMesh,true);highlightBox(null);renderer.render(scene,camera);shot=renderer.domElement.toDataURL('image/png');}catch(e){}
+  finally{if(renderer){SceneKit.showCount(boxesGroup,savedReplay);SceneKit.setCutaway(containerMesh,containerCutaway);animate();}}
   const placements = cu.placements||[];
   const cog = computeCoG(placements, cu.container);
   const steps = cu.steps||[];
@@ -2471,7 +2472,7 @@ function exportLoadingReport(){
     <tr><td><span class="sw" style="background:${g.color}"></span>${g.name}</td>
     <td>${fmtDims(g.L,g.W,g.H)}</td><td class="num">${g.n}</td></tr>`).join('');
   const stepRows = (steps.length?steps:[]).map(s=>`
-    <tr><td class="num">${s.step}</td><td>${s.name} · ${zh?'底面高度':'Base height'} ${fmtLen(s.minZ)}</td>
+    <tr><td class="num">${s.step}</td><td>${s.name} · ${zh?'距封闭端':'From closed end'} ${fmtLen(s.minX)} · ${zh?'底面高度':'Base height'} ${fmtLen(s.minZ)}</td>
     <td>${fmtDims(...s.dims)}</td><td class="num">${s.count||''}</td></tr>`).join('');
   const cogHtml = cog ? `
     <table class="rt">
@@ -2529,14 +2530,14 @@ function exportLoadingReport(){
   <div class="kpi"><div class="k">${zh?'总体积':'Volume'}</div><div class="v">${cbm.toFixed(2)} CBM</div></div>
   <div class="kpi"><div class="k">${cog?.hasWeight?(zh?'总毛重':'Gross Weight'):(zh?'已知重量小计':'Known-weight subtotal')}</div><div class="v">${cog?.hasWeight?'':'≥ '}${fmtWt(gross,3)}</div></div>
 </div>
-<h2>② ${zh?'3D 装载视角':'3D Loading View'}</h2>
+<h2>② ${zh?'3D 端门装载剖视图':'3D End-door Loading Cutaway'}</h2>
 ${shot?`<img class="shot" src="${shot}">`:`<div class="note">—</div>`}
 <h2>③ ${zh?'重心分布':'Center of Gravity'}</h2>
 ${cogHtml}
 ${cog&&cog.tipRisk?`<div class="warn-box">⚠ ${zh?'重心偏移超过设定阈值，建议检查配重分布；此阈值不是运输安全认证。':'Mass-centre offset exceeds the configured threshold. Review weight distribution; this is not a transport safety certification.'}</div>`:''}
 ${cog&&!cog.hasWeight?`<div class="note">${zh?'重量不完整：显示货物体积中心，不能作为真实质量重心。':'Incomplete weights: volume centre shown, not the actual mass centre.'}</div>`:''}
-<h2>④ ${zh?'分步装柜清单（按施工先后排序）':'Loading Sequence (construction order)'}</h2>
-<div class="note">${zh?'按底面高度从低到高显示摆放分组，同一高度由里端向门端排列。此为几何摆放顺序，现场仍需核对操作通道与绑扎。':'Groups are ordered bottom-up, then from the closed end toward the door. Check handling access and securing on site.'}</div>
+<h2>④ ${zh?'端门装载顺序':'End-door Loading Sequence'}</h2>
+<div class="note">${zh?'封闭端为柜内深处，双门位于另一短端。顺序优先完成深处各排，排内由下往上；支撑箱先就位，并避免已装箱体挡住后续箱子的端门直线进箱路径。仍需核对实际门洞、搬运空间与绑扎。':'Load from the closed end toward the doors, bottom-up within each row. Supports precede upper cargo; already loaded cargo must not block straight insertion from the end door. Check actual door opening, handling space and securing.'}</div>
 <table class="rt">
   <tr><th class="num" style="width:36px">#</th><th>${zh?'施工指导':'Instruction'}</th><th style="width:120px">${zh?'摆放方向':'Orientation'}</th><th class="num" style="width:56px">${zh?'数量':'Qty'}</th></tr>
   ${stepRows||`<tr><td colspan="4" class="note">—</td></tr>`}
@@ -2546,7 +2547,7 @@ ${cog&&!cog.hasWeight?`<div class="note">${zh?'重量不完整：显示货物体
   <tr><th>${zh?'外箱':'Carton'}</th><th>${zh?'尺寸':'Dimensions'}</th><th class="num">${zh?'数量':'Qty'}</th></tr>
   ${legendRows}
 </table>
-<div class="note">${zh?'本单据为输入条件下的装载估算。未校验门口通过路径、叉车通道、货物抗压、绑扎、轴荷及运输动态，不能作为运输安全认证。':'Estimate under entered constraints; handling paths, strength, securing, axle loads and transport dynamics are not certified.'} · ${lastResult.audit?.version||'未校验 / Unverified'}</div>
+<div class="note">${zh?'本单据为输入条件下的装载估算。未校验实际门洞、叉车通道、货物抗压、绑扎、轴荷及运输动态，不能作为运输安全认证。':'Estimate under entered constraints; actual door opening, handling equipment, strength, securing, axle loads and transport dynamics are not certified.'} · ${lastResult.audit?.version||'未校验 / Unverified'}</div>
 <div class="foot"><span>${zh?'本单据由智能装箱优化工具自动生成':'Auto-generated by Smart Packing Optimizer'}</span><span>${location.host}</span></div>
 <div class="no-print"><button onclick="window.print()" style="padding:10px 28px;font-size:14px;background:#2563eb;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:700">🖨 ${zh?'打印 / 保存 PDF':'Print / Save PDF'}</button></div>
 </body></html>`;

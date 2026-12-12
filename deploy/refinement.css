@@ -1,5 +1,7 @@
 :root{--bg:#f4f5f7;--panel:#fff;--panel-soft:#f8f9fb;--border:#e5e8ec;--border-strong:#ced4dc;--text:#202b38;--text-2:#617082;--text-3:#8a96a5;--primary:#236da4;--primary-2:#185b8e;--primary-soft:#edf4fa;--radius:12px;--shadow-sm:none;--left-width:306px;--right-width:300px}
 body{background:var(--bg);background-image:none;-webkit-font-smoothing:antialiased}
+#endDoorNote{position:absolute;bottom:105px;left:20px;right:20px;text-align:center;color:#546c80;font-size:11px;line-height:1.6;pointer-events:none}
+@media(max-width:540px){#endDoorNote{bottom:102px;left:12px;right:12px;font-size:10px}}
 header{padding:13px 20px;background:#fff;box-shadow:none;border-bottom:1px solid var(--border);gap:16px;min-height:74px}
 header h1{font-size:16px;letter-spacing:-.3px;font-weight:600}.brand img{max-width:64px;object-fit:contain}
 .mode-switch{border:0;background:#eef1f4;padding:4px;border-radius:10px}

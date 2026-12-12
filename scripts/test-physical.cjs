@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const root=path.join(__dirname,'..');
 const context={console,performance,setTimeout,clearTimeout,window:null,document:{readyState:'loading',addEventListener(){},getElementById(){return null;},querySelectorAll(){return [];}}};
 context.window=context;context.addEventListener=()=>{};vm.createContext(context);
-for(const f of ['geometry-core.js','result-audit.js','app.js','optimizer-service.js','pallet-optimizer.js'])vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),context,{filename:f});
+for(const f of ['geometry-core.js','loading-sequence.js','result-audit.js','app.js','optimizer-service.js','pallet-optimizer.js'])vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),context,{filename:f});
 const G=context.PackingGeometry,B=context.PalletOptimizer;
 const C={L:1203.2,W:235.2,H:269.8,maxWeight:26500,name:'40HQ'};
 const unit=(i,L,W,H,qty,weight,maxStack=null)=>({unitIdx:i,productIdx:i,productName:'SKU '+i,subName:'SKU '+i,L,W,H,qty,weight,maxStack,uprightOnly:false});

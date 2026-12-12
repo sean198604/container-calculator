@@ -2,11 +2,17 @@
 
 多种外箱混合装柜，以及「单品 → 外箱 → 托盘 → 集装箱」规划。支持中英文、尺寸单位切换、3D 查看、装载回放、PNG 与可打印的装柜指导单。
 
-**当前版本：20261211B / 2.0.1。** 基于 20260916D 核心包升级，保留 7002 端口、SEAN / EGO 品牌切换及静态部署。
+**当前版本：20261212A / 2.0.2。** 基于 20260916D 核心包升级，保留 7002 端口、SEAN / EGO 品牌切换及静态部署。
 
-## 二次复核（B 版）
+## 端门装载修正（20261212A）
 
-A 包的精度边界、导出合并和旧结果问题已修复；请使用 B 包。新增输出一致性检查、输入修改后结果失效、整批导入校验、实际载重输入与套装子箱重量。复核范围、可复现案例及尚未完成的真实订单验收见 [RECHECK_20261211B.md](RECHECK_20261211B.md)。
+普通干货集装箱按短端双门建模，封闭端为柜内深处。3D 默认剖视，明确标识隐藏的侧壁与顶板，可切换完整外观。模式 A 按深处优先、排内由下往上生成顺序，并处理跨排支撑与端门直线进箱遮挡；回放、步骤列表和装柜单共用同一顺序。步骤位置保留小数精度。详见 [END_DOOR_20261212A.md](END_DOOR_20261212A.md)。
+
+本包取代此前 A / B 包，包含 B 版全部修复。
+
+## 二次复核（B 版历史）
+
+B 版已修复 A 包的精度边界、导出合并和旧结果问题。新增输出一致性检查、输入修改后结果失效、整批导入校验、实际载重输入与套装子箱重量。复核范围、可复现案例及尚未完成的真实订单验收见 [RECHECK_20261211B.md](RECHECK_20261211B.md)。
 
 ## 本次变更
 
@@ -24,7 +30,7 @@ A 包的精度边界、导出合并和旧结果问题已修复；请使用 B 包
 | 计算交互 | A、B 使用独立 Worker，支持停止、60 秒超时、输入错误提示 |
 | 3D | 哑光分色货物、金属柜架、木质托盘、浅底阴影、自动取景；同 SKU 固定色 |
 | 渲染 | 实例化货物、共享几何体、释放资源、按需绘制，像素比上限 2 |
-| 回放与导出 | 默认完整显示；底部支撑优先回放；PNG 与装柜单页内预览、下载 / 打印 |
+| 回放与导出 | 默认完整显示；端门装载顺序回放、支撑箱先就位；PNG 与装柜单页内预览、下载 / 打印 |
 | 部署 | Node 24、锁文件安装、非 root 容器、健康检查、依赖修复 |
 
 详见 [CHANGELOG.md](CHANGELOG.md)、[ALGORITHM_SUMMARY.md](ALGORITHM_SUMMARY.md) 与 [TEST_REPORT.md](TEST_REPORT.md)。
@@ -42,7 +48,7 @@ curl http://127.0.0.1:7002/health
 curl http://127.0.0.1:7002/api/version
 ```
 
-健康接口应返回 `status: "ok"`，版本为 `20261211B`。原来转发至 7002 的 `c.seans.cc.cd` 规则可以沿用；部署后强制刷新页面。
+健康接口应返回 `status: "ok"`，版本为 `20261212A`。原来转发至 7002 的 `c.seans.cc.cd` 规则可以沿用；部署后强制刷新页面。
 
 Compose 项目名固定为 `container-calculator`，容器名为 `container-calculator-7002`。如旧容器来自另一个 Compose 项目，先在**旧目录**使用原配置停止旧服务，避免同名冲突。
 
@@ -56,10 +62,10 @@ docker compose -f docker-compose.yml -f docker-compose.network.yml up -d --build
 
 ### 预构建镜像 / 离线部署
 
-服务器 ZIP 附带 `images/container-calculator-20261211B-linux-amd64.tar`：
+服务器 ZIP 附带 `images/container-calculator-20261212A-linux-amd64.tar`：
 
 ```bash
-docker load -i images/container-calculator-20261211B-linux-amd64.tar
+docker load -i images/container-calculator-20261212A-linux-amd64.tar
 docker compose up -d --no-build
 ```
 
@@ -92,9 +98,9 @@ npm test
 npm run build:static
 git status --short
 git diff --stat
-git add app.js pallet-optimizer.js geometry-core.js result-audit.js optimizer-service.js optimizer-worker.js scene-kit.js export-viewer.js refinement.css index.html lib-loader.js
-git add README.md CHANGELOG.md ALGORITHM_SUMMARY.md TEST_REPORT.md RECHECK_20261211B.md package.json package-lock.json Dockerfile docker-compose.yml docker-compose.network.yml .dockerignore .gitignore lib scripts deploy vendor version.json
-git commit -m "Fix packing constraints and refresh 3D workspace"
+git add app.js pallet-optimizer.js geometry-core.js loading-sequence.js result-audit.js optimizer-service.js optimizer-worker.js scene-kit.js export-viewer.js refinement.css index.html lib-loader.js
+git add README.md CHANGELOG.md ALGORITHM_SUMMARY.md TEST_REPORT.md RECHECK_20261211B.md END_DOOR_20261212A.md package.json package-lock.json Dockerfile docker-compose.yml docker-compose.network.yml .dockerignore .gitignore lib scripts deploy vendor version.json
+git commit -m "Fix end-door loading sequence and container cutaway"
 git push origin master
 ```
 
@@ -109,7 +115,7 @@ git push origin master
 - B 行间错位只错开同层相邻行，各层重复相同布局，保持支撑；不是工程认证的交叉咬合堆码。风车允许中心空隙。
 - A 利用率为货物体积 / 柜内容积；B 为整托包络 / 柜内容积，含托盘与包络内空隙，二者不可直接比较。
 - 缺少重量时，只核对已知部分质量，并显示体积中心；不冒充真实质量重心。偏移阈值仅用于配重提示。
-- 算法为启发式可行方案搜索，**不保证全局最优或数学意义的最大装载量**。未模拟变形、摩擦、抗压强度、绑扎、轴荷、门口通过路径、叉车通道与异形件；现场条件需要另外核对。
+- 算法为启发式可行方案搜索，**不保证全局最优或数学意义的最大装载量**。端门检查仅覆盖长方体保持最终高度与朝向、从门端沿长度方向直线平移时的箱间遮挡。未模拟实际门洞与密封结构、抬升及转向、变形、摩擦、抗压强度、绑扎、轴荷、叉车通道与异形件；现场条件需要另外核对。
 - 每柜 / 每托上限 12000 模型单位，最多 40 类货物，已知数量最多计算 100 柜；超限会提示或列出未装项。
 
 3D 有 1.2% 视觉内缩和轻微倒角，方便看清箱边。**算法与报表使用原始实际尺寸**，视觉间隙不会增加装载数量。模式 B 只有一种货物，因此货物统一蓝色。
@@ -120,6 +126,7 @@ git push origin master
 npm test
 npm run test:set-load
 npm run test:audit
+npm run test:end-door
 npm audit --omit=dev
 npm run build:static
 ```
@@ -131,6 +138,7 @@ npm run build:static
 | 文件 | 用途 |
 | --- | --- |
 | app.js | A 模式 UI、原排布候选、报告、回放 |
+| loading-sequence.js | 短端进箱依赖、支撑先后、回放 / 单据步骤 |
 | geometry-core.js | 约束校验与托盘二维排布 |
 | optimizer-service.js / optimizer-worker.js | A 流程与 A / B 计算线程 |
 | pallet-optimizer.js | B 算法、界面、场景 |
