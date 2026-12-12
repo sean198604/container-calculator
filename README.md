@@ -2,7 +2,7 @@
 
 多种外箱混合装柜，以及「单品 → 外箱 → 托盘 → 集装箱」规划。支持中英文、尺寸单位切换、3D 查看、装载回放、PNG 与可打印的装柜指导单。
 
-**当前版本：20261212A / 2.0.2。** 基于 20260916D 核心包升级，保留 7002 端口、SEAN / EGO 品牌切换及静态部署。
+**当前版本：20261212A / 2.0.2。** 基于 20260916D 核心包升级，保留 7002 端口、品牌双轨切换及静态部署。
 
 ## 端门装载修正（20261212A）
 
@@ -148,7 +148,7 @@ npm run build:static
 
 ## 品牌与许可
 
-默认 `assets/logo.jpg`（SEAN）；服务器 `EGO_BRAND=true` 且存在 `assets/logo.png` 时动态切换 EGO，保持单一 index.html。服务器包保留用户提供的私有标志，GitHub 包排除。
+默认 `assets/logo.jpg`（SEAN）；服务器 `PRIVATE_BRAND=true` 且存在 `assets/logo.png` 时动态切换为部署方私有品牌，保持单一 index.html。服务器包保留部署方提供的私有标志，GitHub 包排除。
 
 项目沿用原仓库声明的 MIT 许可。Three.js / OrbitControls 许可见 `vendor/LICENSE.three.txt`；品牌图片不因代码许可自动获得使用授权。
 

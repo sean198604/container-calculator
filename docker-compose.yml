@@ -10,7 +10,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: "7002"
-      EGO_BRAND: "${EGO_BRAND:-true}"
+      PRIVATE_BRAND: "${PRIVATE_BRAND:-true}"
     init: true
     security_opt:
       - no-new-privileges:true
