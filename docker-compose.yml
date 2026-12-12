@@ -1,7 +1,7 @@
 name: container-calculator
 services:
   container-calculator:
-    image: container-calculator:20261212b
+    image: container-calculator:${IMAGE_TAG:-latest}
     build: .
     container_name: container-calculator-7002
     ports:
